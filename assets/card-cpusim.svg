@@ -1,0 +1,24 @@
+<svg width="490" height="240" viewBox="0 0 490 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="1" width="488" height="238" rx="18" fill="#0D1322" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5" />
+  <text x="26" y="44" font-family="sans-serif" font-size="21" font-weight="bold" fill="#F8FAFC">CPU Scheduler</text>
+  <rect x="188" y="26" width="48" height="22" rx="6" fill="#1E293B" />
+  <text x="198" y="41" font-family="monospace" font-size="11" font-weight="bold" fill="#38BDF8">WEB</text>
+
+  <rect x="342" y="25" width="122" height="24" rx="12" fill="#38BDF8" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.45" />
+  <circle cx="356" cy="37" r="3.5" fill="#38BDF8" />
+  <text x="366" y="41" font-family="monospace" font-size="11" font-weight="bold" fill="#7DD3FC">LIVE DEMO</text>
+
+  <text x="26" y="68" font-family="sans-serif" font-size="13" font-weight="bold" fill="#38BDF8">Interactive OS Algorithm Visualizer</text>
+
+  <text x="26" y="100" font-family="sans-serif" font-size="12.5" fill="#CBD5E1">- Simulates FCFS, SJF, SRTF, Priority, RR, HRRN &amp; MLFQ</text>
+  <text x="26" y="122" font-family="sans-serif" font-size="12.5" fill="#CBD5E1">- Step-by-step animated Gantt charts &amp; ready queues</text>
+  <text x="26" y="144" font-family="sans-serif" font-size="12.5" fill="#CBD5E1">- Multi-algorithm metric benchmarks &amp; CSV export</text>
+
+  <rect x="26" y="186" width="90" height="26" rx="7" fill="#1E293B" />
+  <text x="38" y="203" font-family="monospace" font-size="11" font-weight="bold" fill="#E2E8F0">JavaScript</text>
+  <rect x="124" y="186" width="64" height="26" rx="7" fill="#1E293B" />
+  <text x="137" y="203" font-family="monospace" font-size="11" font-weight="bold" fill="#E2E8F0">HTML5</text>
+  <rect x="196" y="186" width="70" height="26" rx="7" fill="#1E293B" />
+  <text x="208" y="203" font-family="monospace" font-size="11" font-weight="bold" fill="#E2E8F0">Node.js</text>
+  <text x="382" y="203" font-family="monospace" font-size="11" font-weight="bold" fill="#38BDF8">LIVE DEMO -></text>
+</svg>

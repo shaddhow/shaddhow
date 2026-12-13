@@ -5,14 +5,18 @@
 <br/>
 
 <a href="https://git.io/typing-svg">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=15&duration=2800&pause=1000&color=4CC9F0&background=090D16&center=true&vCenter=true&width=820&height=38&lines=%3E+Building+high-performance+Flutter+%26+Native+Android+applications;%3E+Architecting+glassmorphic+UI+systems+%26+fluid+motion+graphics;%3E+Shipping+CRConnect+v1.2+%26+developing+Caloriq+telemetry+engine;%3E+Available+for+freelance+engineering+%26+product+collaborations" alt="Live Status" />
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=15&duration=2800&pause=1000&color=4CC9F0&background=090D16&center=true&vCenter=true&width=820&height=38&lines=%3E+Building+high-performance+Flutter+%26+Native+Android+applications;%3E+Architecting+offline-first+Kotlin+AI+tools+%26+fluid+motion+graphics;%3E+Shipping+CRConnect+v1.3.1%2C+SpendSnap+AI+%26+Caloriq+TDEE+engine;%3E+Available+for+freelance+engineering+%26+product+collaborations" alt="Live Status" />
 </a>
 
 <br/><br/>
 
 <p>
   <a href="https://github.com/shaddhow/CRConnect-App"><img src="./assets/card-crconnect.svg" width="49%" /></a>
+  <a href="https://github.com/shaddhow/SpendSnap"><img src="./assets/card-spendsnap.svg" width="49%" /></a>
+</p>
+<p>
   <a href="https://github.com/shaddhow/Caloriq"><img src="./assets/card-caloriq.svg" width="49%" /></a>
+  <a href="https://shaddhow.github.io/CPU-Scheduling-Simulator/"><img src="./assets/card-cpusim.svg" width="49%" /></a>
 </p>
 <p>
   <a href="https://github.com/shaddhow/OMNI_CALC"><img src="./assets/card-omnicalc.svg" width="49%" /></a>
@@ -42,7 +46,7 @@
 
 <p>
   <a href="https://shaddhow.github.io/Portfolio"><img src="./assets/social-portfolio.svg?v=2" width="49%" /></a>
-  <a href="mailto:mahbubshaddhow@gmail.com"><img src="./assets/social-email.svg" width="49%" /></a>
+  <a href="mailto:mahabubshaddhow@gmail.com"><img src="./assets/social-email.svg?v=2" width="49%" /></a>
 </p>
 <p>
   <a href="https://linkedin.com/in/mahabubshaddhow"><img src="./assets/social-linkedin.svg" width="49%" /></a>
