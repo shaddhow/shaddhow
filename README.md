@@ -24,7 +24,7 @@
 
 <br/>
 
-<img src="./assets/stack.svg" width="100%" alt="Technical Toolkit" />
+<img src="./assets/stack.svg?v=2" width="100%" alt="Technical Toolkit" />
 
 <br/><br/>
 

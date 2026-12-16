@@ -111,7 +111,7 @@ class TestStatsAndScaling(unittest.TestCase):
         self.assertEqual(_tier_for_count(30, 30), 4)
         self.assertEqual(_tier_for_count(1, 1), 2)
         self.assertEqual(_building_height(0, 30), 3.0)
-        self.assertAlmostEqual(_building_height(30, 30, max_height=76.0), 76.0)
+        self.assertAlmostEqual(_building_height(30, 30, max_height=82.0), 82.0)
         self.assertGreater(_building_height(15, 30), _building_height(2, 30))
 
 
@@ -129,6 +129,9 @@ class TestSvgRendering(unittest.TestCase):
         self.assertIn("@shaddhow", svg)
         self.assertIn("CONTRIBUTION CITY", svg)
         self.assertIn("SYNCED 2026-12-16 UTC", svg)
+        self.assertIn('attributeName="points"', svg)
+        self.assertIn('dur="9s"', svg)
+        self.assertIn('repeatCount="indefinite"', svg)
         self.assertNotIn("GitSkins", svg)
 
     def test_render_city_svg_zero_contributions_and_escaping(self):
@@ -138,6 +141,7 @@ class TestSvgRendering(unittest.TestCase):
         self.assertTrue(root.tag.endswith("svg"))
         self.assertIn("user&lt;script&gt;&amp;", svg)
         self.assertNotIn("<script>", svg)
+        self.assertNotIn('attributeName="points"', svg)
 
     def test_render_city_svg_trims_to_53_weeks_and_bounds(self):
         import re

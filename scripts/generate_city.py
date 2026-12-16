@@ -255,7 +255,7 @@ def _tier_for_count(count: int, max_count: int) -> int:
     return 4
 
 
-def _building_height(count: int, max_count: int, max_height: float = 76.0) -> float:
+def _building_height(count: int, max_count: int, max_height: float = 82.0) -> float:
     if count <= 0:
         return 3.0
     if max_count <= 0:
@@ -289,9 +289,9 @@ def _render_building(
     height: float,
     tier: int,
     animate_beacon: bool,
-    beacon_delay: float,
+    progress: float = 0.0,
 ) -> str:
-    """Render one isometric 3D building prism (top, left, right faces + optional windows/beacon)."""
+    """Render one isometric 3D building prism with a continuous 9s build/rebuild SMIL loop."""
     top_color, left_color, right_color = TIER_COLORS[tier]
     # Slightly inset footprint so streets appear cleanly between buildings
     s = 0.84
@@ -310,40 +310,81 @@ def _render_building(
     tx_s, ty_s = bx_s, by_s - height
     tx_w, ty_w = bx_w, by_w - height
 
+    full_left = f"{tx_w:.1f},{ty_w:.1f} {tx_s:.1f},{ty_s:.1f} {bx_s:.1f},{by_s:.1f} {bx_w:.1f},{by_w:.1f}"
+    full_right = f"{tx_s:.1f},{ty_s:.1f} {tx_e:.1f},{ty_e:.1f} {bx_e:.1f},{by_e:.1f} {bx_s:.1f},{by_s:.1f}"
+    full_top = f"{tx_n:.1f},{ty_n:.1f} {tx_e:.1f},{ty_e:.1f} {tx_s:.1f},{ty_s:.1f} {tx_w:.1f},{ty_w:.1f}"
+
+    if tier == 0:
+        return (
+            f'<polygon points="{full_left}" fill="{left_color}" />'
+            f'<polygon points="{full_right}" fill="{right_color}" />'
+            f'<polygon points="{full_top}" fill="{top_color}" />'
+        )
+
+    flat_left = f"{bx_w:.1f},{by_w:.1f} {bx_s:.1f},{by_s:.1f} {bx_s:.1f},{by_s:.1f} {bx_w:.1f},{by_w:.1f}"
+    flat_right = f"{bx_s:.1f},{by_s:.1f} {bx_e:.1f},{by_e:.1f} {bx_e:.1f},{by_e:.1f} {bx_s:.1f},{by_s:.1f}"
+    flat_top = f"{bx_n:.1f},{by_n:.1f} {bx_e:.1f},{by_e:.1f} {bx_s:.1f},{by_s:.1f} {bx_w:.1f},{by_w:.1f}"
+
+    # 9s continuous construction loop: flat -> smooth rise -> hold skyline -> fold down -> repeat
+    p = min(max(progress, 0.0), 1.0)
+    t_start = round(0.02 + p * 0.22, 3)
+    t_peak = round(t_start + 0.10, 3)
+    t_hold = round(0.78 + p * 0.07, 3)
+    t_end = round(t_hold + 0.08, 3)
+    key_times = f"0;{t_start};{t_peak};{t_hold};{t_end};1"
+    splines = "0 0 1 1;0.22 1 0.36 1;0 0 1 1;0.4 0 0.8 1;0 0 1 1"
+    loop_dur = "9s"
+
     parts = [
-        # Left face (W -> S)
-        f'<polygon points="{tx_w:.1f},{ty_w:.1f} {tx_s:.1f},{ty_s:.1f} {bx_s:.1f},{by_s:.1f} {bx_w:.1f},{by_w:.1f}" fill="{left_color}" />',
-        # Right face (S -> E)
-        f'<polygon points="{tx_s:.1f},{ty_s:.1f} {tx_e:.1f},{ty_e:.1f} {bx_e:.1f},{by_e:.1f} {bx_s:.1f},{by_s:.1f}" fill="{right_color}" />',
-        # Roof face (N -> E -> S -> W)
-        f'<polygon points="{tx_n:.1f},{ty_n:.1f} {tx_e:.1f},{ty_e:.1f} {tx_s:.1f},{ty_s:.1f} {tx_w:.1f},{ty_w:.1f}" fill="{top_color}" />',
+        f'<polygon points="{flat_left}" fill="{left_color}">'
+        f'<animate attributeName="points" values="{flat_left};{flat_left};{full_left};{full_left};{flat_left};{flat_left}" '
+        f'keyTimes="{key_times}" calcMode="spline" keySplines="{splines}" dur="{loop_dur}" repeatCount="indefinite" />'
+        "</polygon>",
+        f'<polygon points="{flat_right}" fill="{right_color}">'
+        f'<animate attributeName="points" values="{flat_right};{flat_right};{full_right};{full_right};{flat_right};{flat_right}" '
+        f'keyTimes="{key_times}" calcMode="spline" keySplines="{splines}" dur="{loop_dur}" repeatCount="indefinite" />'
+        "</polygon>",
+        f'<polygon points="{flat_top}" fill="{top_color}">'
+        f'<animate attributeName="points" values="{flat_top};{flat_top};{full_top};{full_top};{flat_top};{flat_top}" '
+        f'keyTimes="{key_times}" calcMode="spline" keySplines="{splines}" dur="{loop_dur}" repeatCount="indefinite" />'
+        "</polygon>",
     ]
 
-    # Add subtle lit skyscraper windows on taller towers (tier >= 3 and height >= 36)
+    # Lit skyscraper windows light up as each tower finishes rising and dim on rebuild
     if tier >= 3 and height >= 36.0:
         win_color = "#F8FAFC" if tier == 4 else "#E0F2FE"
+        win_on = round(min(t_peak + 0.02, t_hold - 0.02), 3)
+        win_times = f"0;{t_peak};{win_on};{t_hold};{t_end};1"
         floors = min(4, int((height - 14) // 14))
         for f_idx in range(floors):
-            wy = ty_s + 9.0 + f_idx * 12.0
+            wy = ty_s + 10.0 + f_idx * 13.0
             wx_l = cx - w * 0.45
             wx_r = cx + w * 0.45
             parts.append(
-                f'<rect x="{wx_l:.1f}" y="{wy:.1f}" width="2.0" height="2.4" rx="0.5" fill="{win_color}" fill-opacity="0.72" />'
+                f'<rect x="{wx_l:.1f}" y="{wy:.1f}" width="2.8" height="3.2" rx="0.6" fill="{win_color}" fill-opacity="0">'
+                f'<animate attributeName="fill-opacity" values="0;0;0.78;0.78;0;0" keyTimes="{win_times}" dur="{loop_dur}" repeatCount="indefinite" />'
+                "</rect>"
             )
             parts.append(
-                f'<rect x="{wx_r - 2.0:.1f}" y="{wy:.1f}" width="2.0" height="2.4" rx="0.5" fill="{win_color}" fill-opacity="0.52" />'
+                f'<rect x="{wx_r - 2.8:.1f}" y="{wy:.1f}" width="2.8" height="3.2" rx="0.6" fill="{win_color}" fill-opacity="0">'
+                f'<animate attributeName="fill-opacity" values="0;0;0.55;0.55;0;0" keyTimes="{win_times}" dur="{loop_dur}" repeatCount="indefinite" />'
+                "</rect>"
             )
 
-    # Rooftop beacon antenna on peak towers
+    # Rooftop beacon + subtle holographic build spire on peak towers
     if animate_beacon and tier == 4:
-        spire_top = ty_n - 7.0
+        spire_top = ty_n - 9.0
+        b_on = round(min(t_peak + 0.02, t_hold - 0.02), 3)
+        b_times = f"0;{t_peak};{b_on};{t_hold};{t_end};1"
         parts.append(
-            f'<line x1="{cx:.1f}" y1="{ty_n + h * 0.4:.1f}" x2="{cx:.1f}" y2="{spire_top:.1f}" stroke="#D2A8FF" stroke-width="1" stroke-opacity="0.85" />'
+            f'<line x1="{cx:.1f}" y1="{ty_n + h * 0.4:.1f}" x2="{cx:.1f}" y2="{spire_top:.1f}" stroke="#D2A8FF" stroke-width="1.2" stroke-opacity="0">'
+            f'<animate attributeName="stroke-opacity" values="0;0;0.85;0.85;0;0" keyTimes="{b_times}" dur="{loop_dur}" repeatCount="indefinite" />'
+            "</line>"
         )
         parts.append(
-            f'<circle cx="{cx:.1f}" cy="{spire_top:.1f}" r="1.8" fill="#D2A8FF">'
-            f'<animate attributeName="opacity" values="1;0.25;1" dur="2.4s" begin="{beacon_delay:.1f}s" repeatCount="indefinite" />'
-            f"</circle>"
+            f'<circle cx="{cx:.1f}" cy="{spire_top:.1f}" r="2.2" fill="#D2A8FF" opacity="0">'
+            f'<animate attributeName="opacity" values="0;0;1;0.3;1;0;0" keyTimes="0;{t_peak};{b_on};{round((b_on + t_hold) / 2, 3)};{t_hold};{t_end};1" dur="{loop_dur}" repeatCount="indefinite" />'
+            "</circle>"
         )
 
     return "".join(parts)
@@ -361,24 +402,25 @@ def render_city_svg(
     all_days = [d for week in weeks for d in week]
     max_count = max((d.count for d in all_days), default=0)
 
-    # Keep up to the most recent 53 weeks so the city fits cleanly inside 1000x460
-    trimmed_weeks = weeks[-53:]
+    # Zoom into the most recent 26 weeks (6 months) so towers render ~1.8x larger & dramatic
+    # while footer KPIs still reflect the full 1-year contribution totals.
+    trimmed_weeks = weeks[-26:]
     num_weeks = max(len(trimmed_weeks), 1)
 
     width, height = 1000, 460
-    dx = 12.2
-    dy = 3.25
-    # Center the 53x7 diamond grid horizontally around width/2 and keep vertical bounds in [68, 356]
+    dx = 20.5
+    dy = 5.6
+    # Center the 26x7 diamond grid horizontally around width/2 and keep vertical bounds in [66, 355]
     origin_x = (width / 2.0) - ((num_weeks - 1 - 6) / 2.0) * dx
-    origin_y = 148.0
+    origin_y = 154.0
 
     # Baseplate diamond corners surrounding the full grid
-    pad = 1.2
+    pad = 0.85
     bp_n = _iso_project(-pad, -pad, origin_x, origin_y, dx, dy)
     bp_e = _iso_project(num_weeks - 1 + pad, -pad, origin_x, origin_y, dx, dy)
     bp_s = _iso_project(num_weeks - 1 + pad, 6 + pad, origin_x, origin_y, dx, dy)
     bp_w = _iso_project(-pad, 6 + pad, origin_x, origin_y, dx, dy)
-    base_depth = 10.0
+    base_depth = 14.0
 
     # Build depth-sorted cells (painter's algorithm: smaller col + row drawn first)
     cells: list[tuple[int, int, ContributionDay]] = []
@@ -386,6 +428,12 @@ def render_city_svg(
         for day in week:
             cells.append((col, day.weekday, day))
     cells.sort(key=lambda item: (item[0] + item[1], item[0]))
+
+    # Compute wave progress across active columns so the city builds smoothly left-to-right
+    active_cols = [col for col, _, day in cells if day.count > 0]
+    min_active_col = min(active_cols) if active_cols else 0
+    max_active_col = max(active_cols) if active_cols else max(num_weeks - 1, 1)
+    active_span = max(max_active_col - min_active_col, 1)
 
     buildings_svg: list[str] = []
     beacon_idx = 0
@@ -396,8 +444,19 @@ def render_city_svg(
         animate = tier == 4 and beacon_idx < 14
         if animate:
             beacon_idx += 1
+        col_progress = (col - min_active_col) / active_span
+        progress = min(1.0, max(0.0, col_progress * 0.88 + (row / 6.0) * 0.12))
         buildings_svg.append(
-            _render_building(cx, cy, dx, dy, b_height, tier, animate, (beacon_idx % 5) * 0.4)
+            _render_building(
+                cx,
+                cy,
+                dx,
+                dy,
+                b_height,
+                tier,
+                animate,
+                progress=progress,
+            )
         )
 
     # Subtle deterministic starfield in the dark sky
@@ -455,7 +514,7 @@ def render_city_svg(
     <text x="32" y="42" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#F0F6FC" letter-spacing="0.4">CONTRIBUTION CITY</text>
     <rect x="228" y="24" width="96" height="22" rx="6" fill="#161B22" stroke="#30363D" />
     <text x="276" y="39" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#58A6FF">@{safe_user}</text>
-    <text x="32" y="61" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" fill="#8B949E">Every tower is a day of shipped code — height scales with daily commit intensity</text>
+    <text x="32" y="61" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" fill="#8B949E">26-week live skyline — towers continuously rise with daily commit intensity</text>
 
     <!-- Live Sync Pill -->
     <rect x="772" y="24" width="196" height="26" rx="13" fill="#161B22" stroke="#30363D" />
