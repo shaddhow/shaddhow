@@ -1,0 +1,535 @@
+#!/usr/bin/env python3
+"""Generate a self-hosted isometric Contribution City SVG from GitHub activity.
+
+Uses only the Python standard library so GitHub Actions runs in ~2 seconds with
+zero package installs. Fetches data via GitHub GraphQL API when GITHUB_TOKEN is
+present, falling back to GitHub's public contributions calendar endpoint.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterable
+from xml.sax.saxutils import escape
+
+GRAPHQL_URL = "https://api.github.com/graphql"
+CALENDAR_URL = "https://github.com/users/{username}/contributions"
+USER_AGENT = "shaddhow-contribution-city/1.0"
+
+GRAPHQL_QUERY = """
+query($login: String!) {
+  user(login: $login) {
+    contributionsCollection {
+      contributionCalendar {
+        totalContributions
+        weeks {
+          contributionDays {
+            date
+            contributionCount
+            weekday
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+# Palette aligned with unified github-dark architectural theme (#0D1117 / #161B22 / #30363D)
+TIER_COLORS: dict[int, tuple[str, str, str]] = {
+    # tier: (top_face, left_face, right_face)
+    0: ("#1C2330", "#141A24", "#0E131B"),
+    1: ("#26A641", "#1B7A30", "#115320"),
+    2: ("#39D353", "#26A641", "#196C2E"),
+    3: ("#58A6FF", "#1F6FEB", "#1158C7"),
+    4: ("#A371F7", "#8957E5", "#6E40C9"),
+}
+
+
+@dataclass(frozen=True)
+class ContributionDay:
+    date: str
+    count: int
+    weekday: int  # 0 = Sunday .. 6 = Saturday
+
+
+@dataclass(frozen=True)
+class CityStats:
+    total: int
+    active_days: int
+    longest_streak: int
+    current_streak: int
+    busiest_count: int
+    busiest_date: str
+
+
+def parse_graphql_response(payload: dict) -> list[list[ContributionDay]]:
+    """Extract weekly grid of ContributionDay objects from GitHub GraphQL JSON."""
+    if not isinstance(payload, dict):
+        raise ValueError("GraphQL payload must be a JSON object")
+    if payload.get("errors"):
+        messages = ", ".join(str(e.get("message", e)) for e in payload["errors"])
+        raise ValueError(f"GitHub GraphQL error: {messages}")
+
+    user = (payload.get("data") or {}).get("user")
+    if not user:
+        raise ValueError("GitHub user not found in GraphQL response")
+
+    calendar = (
+        user.get("contributionsCollection", {}).get("contributionCalendar") or {}
+    )
+    raw_weeks = calendar.get("weeks") or []
+    weeks: list[list[ContributionDay]] = []
+    for week in raw_weeks:
+        days: list[ContributionDay] = []
+        for idx, day in enumerate(week.get("contributionDays") or []):
+            date_str = str(day.get("date", "")).strip()
+            count = max(0, int(day.get("contributionCount", 0)))
+            weekday = int(day.get("weekday", idx))
+            if date_str:
+                days.append(ContributionDay(date=date_str, count=count, weekday=weekday))
+        if days:
+            weeks.append(days)
+    return weeks
+
+
+_TD_TAG_RE = re.compile(r"<td\b([^>]*\bdata-date=\"\d{4}-\d{2}-\d{2}\"[^>]*)>", re.IGNORECASE)
+_ATTR_RE = re.compile(r'([a-zA-Z0-9_-]+)="([^"]*)"')
+_TOOLTIP_RE = re.compile(
+    r'<tool-tip\b[^>]*\bfor="([^"]+)"[^>]*>([^<]+)</tool-tip>', re.IGNORECASE
+)
+_COUNT_RE = re.compile(r"(\d[\d,]*)\s+contribution", re.IGNORECASE)
+
+
+def parse_calendar_html(html: str) -> list[list[ContributionDay]]:
+    """Parse GitHub's public /users/<user>/contributions HTML fragment into weeks."""
+    if not html or not isinstance(html, str):
+        return []
+
+    tooltip_counts: dict[str, int] = {}
+    for cell_id, text in _TOOLTIP_RE.findall(html):
+        match = _COUNT_RE.search(text)
+        tooltip_counts[cell_id] = int(match.group(1).replace(",", "")) if match else 0
+
+    by_date: dict[str, ContributionDay] = {}
+    for attr_blob in _TD_TAG_RE.findall(html):
+        attrs = dict(_ATTR_RE.findall(attr_blob))
+        date_str = attrs.get("data-date", "").strip()
+        if not date_str:
+            continue
+        cell_id = attrs.get("id", "")
+        if "data-count" in attrs and attrs["data-count"].isdigit():
+            count = int(attrs["data-count"])
+        elif cell_id in tooltip_counts:
+            count = tooltip_counts[cell_id]
+        else:
+            # Fallback to data-level approximation if tooltip missing
+            level = int(attrs.get("data-level", "0") or 0)
+            count = (0, 1, 4, 8, 14)[min(max(level, 0), 4)]
+        try:
+            dt = datetime.strptime(date_str, "%Y-%m-%d")
+            # Convert Python weekday (Mon=0..Sun=6) to GitHub weekday (Sun=0..Sat=6)
+            weekday = (dt.weekday() + 1) % 7
+        except ValueError:
+            continue
+        by_date[date_str] = ContributionDay(date=date_str, count=max(0, count), weekday=weekday)
+
+    if not by_date:
+        return []
+
+    sorted_days = [by_date[d] for d in sorted(by_date)]
+    weeks: list[list[ContributionDay]] = []
+    current_week: list[ContributionDay] = []
+    for day in sorted_days:
+        if day.weekday == 0 and current_week:
+            weeks.append(current_week)
+            current_week = []
+        current_week.append(day)
+    if current_week:
+        weeks.append(current_week)
+    return weeks
+
+
+def fetch_contributions(username: str, token: str | None = None, timeout: int = 20) -> list[list[ContributionDay]]:
+    """Fetch contribution weeks from GitHub GraphQL (with token) or public HTML."""
+    clean_user = username.strip()
+    if not clean_user or not re.fullmatch(r"[A-Za-z0-9-]+", clean_user):
+        raise ValueError(f"Invalid GitHub username: {username!r}")
+
+    if token:
+        body = json.dumps({"query": GRAPHQL_QUERY, "variables": {"login": clean_user}}).encode("utf-8")
+        req = urllib.request.Request(
+            GRAPHQL_URL,
+            data=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+                "User-Agent": USER_AGENT,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        return parse_graphql_response(payload)
+
+    req = urllib.request.Request(
+        CALENDAR_URL.format(username=clean_user),
+        headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        html = resp.read().decode("utf-8", errors="replace")
+    weeks = parse_calendar_html(html)
+    if not weeks:
+        raise ValueError(f"No contribution calendar data found for user {clean_user!r}")
+    return weeks
+
+
+def compute_stats(weeks: Iterable[Iterable[ContributionDay]]) -> CityStats:
+    """Compute totals, streaks, and busiest day across chronological contribution days."""
+    days = sorted((d for week in weeks for d in week), key=lambda d: d.date)
+    if not days:
+        return CityStats(0, 0, 0, 0, 0, "—")
+
+    total = 0
+    active_days = 0
+    longest_streak = 0
+    running_streak = 0
+    busiest_count = 0
+    busiest_date = "—"
+
+    for day in days:
+        total += day.count
+        if day.count > 0:
+            active_days += 1
+            running_streak += 1
+            if running_streak > longest_streak:
+                longest_streak = running_streak
+            if day.count >= busiest_count:
+                busiest_count = day.count
+                busiest_date = day.date
+        else:
+            running_streak = 0
+
+    # Current streak: trailing active days, allowing today (last entry) to be 0 if yesterday was active
+    current_streak = 0
+    idx = len(days) - 1
+    if idx >= 0 and days[idx].count == 0:
+        idx -= 1
+    while idx >= 0 and days[idx].count > 0:
+        current_streak += 1
+        idx -= 1
+
+    return CityStats(
+        total=total,
+        active_days=active_days,
+        longest_streak=longest_streak,
+        current_streak=current_streak,
+        busiest_count=busiest_count,
+        busiest_date=busiest_date,
+    )
+
+
+def _tier_for_count(count: int, max_count: int) -> int:
+    if count <= 0:
+        return 0
+    if max_count <= 1:
+        return 2
+    ratio = math.log1p(count) / math.log1p(max_count)
+    if ratio < 0.30:
+        return 1
+    if ratio < 0.58:
+        return 2
+    if ratio < 0.82:
+        return 3
+    return 4
+
+
+def _building_height(count: int, max_count: int, max_height: float = 76.0) -> float:
+    if count <= 0:
+        return 3.0
+    if max_count <= 0:
+        return 10.0
+    # Smooth log+linear blend so medium days look architectural while peak days tower
+    norm = (0.55 * (math.log1p(count) / math.log1p(max_count))) + (0.45 * (count / max_count))
+    return round(10.0 + norm * (max_height - 10.0), 2)
+
+
+def _format_short_date(iso_date: str) -> str:
+    if not iso_date or iso_date == "—":
+        return "—"
+    try:
+        return datetime.strptime(iso_date, "%Y-%m-%d").strftime("%b %d, %Y")
+    except ValueError:
+        return iso_date
+
+
+def _iso_project(col: int, row: int, origin_x: float, origin_y: float, dx: float, dy: float) -> tuple[float, float]:
+    """Project (week_col, day_row) onto 2D isometric coordinates."""
+    x = origin_x + (col - row) * dx
+    y = origin_y + (col + row) * dy
+    return x, y
+
+
+def _render_building(
+    cx: float,
+    cy: float,
+    dx: float,
+    dy: float,
+    height: float,
+    tier: int,
+    animate_beacon: bool,
+    beacon_delay: float,
+) -> str:
+    """Render one isometric 3D building prism (top, left, right faces + optional windows/beacon)."""
+    top_color, left_color, right_color = TIER_COLORS[tier]
+    # Slightly inset footprint so streets appear cleanly between buildings
+    s = 0.84
+    w = dx * s
+    h = dy * s
+
+    # Base diamond corners: N, E, S, W
+    bx_n, by_n = cx, cy - h
+    bx_e, by_e = cx + w, cy
+    bx_s, by_s = cx, cy + h
+    bx_w, by_w = cx - w, cy
+
+    # Roof diamond corners shifted up by `height`
+    tx_n, ty_n = bx_n, by_n - height
+    tx_e, ty_e = bx_e, by_e - height
+    tx_s, ty_s = bx_s, by_s - height
+    tx_w, ty_w = bx_w, by_w - height
+
+    parts = [
+        # Left face (W -> S)
+        f'<polygon points="{tx_w:.1f},{ty_w:.1f} {tx_s:.1f},{ty_s:.1f} {bx_s:.1f},{by_s:.1f} {bx_w:.1f},{by_w:.1f}" fill="{left_color}" />',
+        # Right face (S -> E)
+        f'<polygon points="{tx_s:.1f},{ty_s:.1f} {tx_e:.1f},{ty_e:.1f} {bx_e:.1f},{by_e:.1f} {bx_s:.1f},{by_s:.1f}" fill="{right_color}" />',
+        # Roof face (N -> E -> S -> W)
+        f'<polygon points="{tx_n:.1f},{ty_n:.1f} {tx_e:.1f},{ty_e:.1f} {tx_s:.1f},{ty_s:.1f} {tx_w:.1f},{ty_w:.1f}" fill="{top_color}" />',
+    ]
+
+    # Add subtle lit skyscraper windows on taller towers (tier >= 3 and height >= 36)
+    if tier >= 3 and height >= 36.0:
+        win_color = "#F8FAFC" if tier == 4 else "#E0F2FE"
+        floors = min(4, int((height - 14) // 14))
+        for f_idx in range(floors):
+            wy = ty_s + 9.0 + f_idx * 12.0
+            wx_l = cx - w * 0.45
+            wx_r = cx + w * 0.45
+            parts.append(
+                f'<rect x="{wx_l:.1f}" y="{wy:.1f}" width="2.0" height="2.4" rx="0.5" fill="{win_color}" fill-opacity="0.72" />'
+            )
+            parts.append(
+                f'<rect x="{wx_r - 2.0:.1f}" y="{wy:.1f}" width="2.0" height="2.4" rx="0.5" fill="{win_color}" fill-opacity="0.52" />'
+            )
+
+    # Rooftop beacon antenna on peak towers
+    if animate_beacon and tier == 4:
+        spire_top = ty_n - 7.0
+        parts.append(
+            f'<line x1="{cx:.1f}" y1="{ty_n + h * 0.4:.1f}" x2="{cx:.1f}" y2="{spire_top:.1f}" stroke="#D2A8FF" stroke-width="1" stroke-opacity="0.85" />'
+        )
+        parts.append(
+            f'<circle cx="{cx:.1f}" cy="{spire_top:.1f}" r="1.8" fill="#D2A8FF">'
+            f'<animate attributeName="opacity" values="1;0.25;1" dur="2.4s" begin="{beacon_delay:.1f}s" repeatCount="indefinite" />'
+            f"</circle>"
+        )
+
+    return "".join(parts)
+
+
+def render_city_svg(
+    username: str,
+    weeks: list[list[ContributionDay]],
+    *,
+    updated_at: str | None = None,
+) -> str:
+    """Render the complete isometric Contribution City SVG string."""
+    safe_user = escape(username.strip() or "developer")
+    stats = compute_stats(weeks)
+    all_days = [d for week in weeks for d in week]
+    max_count = max((d.count for d in all_days), default=0)
+
+    # Keep up to the most recent 53 weeks so the city fits cleanly inside 1000x460
+    trimmed_weeks = weeks[-53:]
+    num_weeks = max(len(trimmed_weeks), 1)
+
+    width, height = 1000, 460
+    dx = 12.2
+    dy = 3.25
+    # Center the 53x7 diamond grid horizontally around width/2 and keep vertical bounds in [68, 356]
+    origin_x = (width / 2.0) - ((num_weeks - 1 - 6) / 2.0) * dx
+    origin_y = 148.0
+
+    # Baseplate diamond corners surrounding the full grid
+    pad = 1.2
+    bp_n = _iso_project(-pad, -pad, origin_x, origin_y, dx, dy)
+    bp_e = _iso_project(num_weeks - 1 + pad, -pad, origin_x, origin_y, dx, dy)
+    bp_s = _iso_project(num_weeks - 1 + pad, 6 + pad, origin_x, origin_y, dx, dy)
+    bp_w = _iso_project(-pad, 6 + pad, origin_x, origin_y, dx, dy)
+    base_depth = 10.0
+
+    # Build depth-sorted cells (painter's algorithm: smaller col + row drawn first)
+    cells: list[tuple[int, int, ContributionDay]] = []
+    for col, week in enumerate(trimmed_weeks):
+        for day in week:
+            cells.append((col, day.weekday, day))
+    cells.sort(key=lambda item: (item[0] + item[1], item[0]))
+
+    buildings_svg: list[str] = []
+    beacon_idx = 0
+    for col, row, day in cells:
+        cx, cy = _iso_project(col, row, origin_x, origin_y, dx, dy)
+        tier = _tier_for_count(day.count, max_count)
+        b_height = _building_height(day.count, max_count)
+        animate = tier == 4 and beacon_idx < 14
+        if animate:
+            beacon_idx += 1
+        buildings_svg.append(
+            _render_building(cx, cy, dx, dy, b_height, tier, animate, (beacon_idx % 5) * 0.4)
+        )
+
+    # Subtle deterministic starfield in the dark sky
+    stars = [
+        (82, 92, 1.1, 0.35), (154, 78, 1.4, 0.5), (240, 108, 1.0, 0.3),
+        (340, 84, 1.2, 0.4), (470, 74, 1.5, 0.55), (610, 88, 1.1, 0.35),
+        (730, 76, 1.3, 0.45), (845, 96, 1.0, 0.35), (924, 82, 1.4, 0.5),
+        (118, 134, 1.0, 0.25), (885, 138, 1.2, 0.35), (792, 118, 1.0, 0.3),
+    ]
+    stars_svg = "".join(
+        f'<circle cx="{sx}" cy="{sy}" r="{sr}" fill="#94A3B8" fill-opacity="{so}" />'
+        for sx, sy, sr, so in stars
+    )
+
+    updated_label = escape(
+        updated_at or datetime.now(timezone.utc).strftime("%Y-%m-%d UTC")
+    )
+    busiest_label = (
+        f"{stats.busiest_count} ({_format_short_date(stats.busiest_date)})"
+        if stats.busiest_count > 0
+        else "0"
+    )
+
+    return f'''<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Contribution City for @{safe_user}">
+  <defs>
+    <linearGradient id="cityBg" x1="0" y1="0" x2="{width}" y2="{height}" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D1117" />
+      <stop offset="52%" stop-color="#101620" />
+      <stop offset="100%" stop-color="#0D1117" />
+    </linearGradient>
+    <radialGradient id="cityGlow" cx="50%" cy="54%" r="44%">
+      <stop offset="0%" stop-color="#58A6FF" stop-opacity="0.14">
+        <animate attributeName="stop-opacity" values="0.09;0.18;0.09" dur="5.2s" repeatCount="indefinite" />
+      </stop>
+      <stop offset="55%" stop-color="#3FB950" stop-opacity="0.06">
+        <animate attributeName="stop-opacity" values="0.03;0.09;0.03" dur="5.2s" repeatCount="indefinite" />
+      </stop>
+      <stop offset="100%" stop-color="#0D1117" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="baseTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#161B22" />
+      <stop offset="100%" stop-color="#0D1117" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="16" fill="url(#cityBg)" stroke="#30363D" stroke-width="1.5" />
+  <rect x="2" y="2" width="{width - 4}" height="{height - 4}" rx="15" fill="url(#cityGlow)" />
+
+  <!-- Sky Stars -->
+  <g>{stars_svg}</g>
+
+  <!-- Header -->
+  <g>
+    <text x="32" y="42" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#F0F6FC" letter-spacing="0.4">CONTRIBUTION CITY</text>
+    <rect x="228" y="24" width="96" height="22" rx="6" fill="#161B22" stroke="#30363D" />
+    <text x="276" y="39" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#58A6FF">@{safe_user}</text>
+    <text x="32" y="61" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" fill="#8B949E">Every tower is a day of shipped code — height scales with daily commit intensity</text>
+
+    <!-- Live Sync Pill -->
+    <rect x="772" y="24" width="196" height="26" rx="13" fill="#161B22" stroke="#30363D" />
+    <circle cx="788" cy="37" r="3.8" fill="#3FB950">
+      <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite" />
+    </circle>
+    <text x="800" y="41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#E6EDF3">SYNCED {updated_label}</text>
+  </g>
+
+  <!-- Isometric Baseplate -->
+  <g>
+    <polygon points="{bp_w[0]:.1f},{bp_w[1]:.1f} {bp_s[0]:.1f},{bp_s[1]:.1f} {bp_s[0]:.1f},{bp_s[1] + base_depth:.1f} {bp_w[0]:.1f},{bp_w[1] + base_depth:.1f}" fill="#161B22" />
+    <polygon points="{bp_s[0]:.1f},{bp_s[1]:.1f} {bp_e[0]:.1f},{bp_e[1]:.1f} {bp_e[0]:.1f},{bp_e[1] + base_depth:.1f} {bp_s[0]:.1f},{bp_s[1] + base_depth:.1f}" fill="#0B0F14" />
+    <polygon points="{bp_n[0]:.1f},{bp_n[1]:.1f} {bp_e[0]:.1f},{bp_e[1]:.1f} {bp_s[0]:.1f},{bp_s[1]:.1f} {bp_w[0]:.1f},{bp_w[1]:.1f}" fill="url(#baseTop)" stroke="#30363D" stroke-width="1" />
+  </g>
+
+  <!-- Isometric Skyline -->
+  <g>{"".join(buildings_svg)}</g>
+
+  <!-- Legend -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8B949E">
+    <text x="760" y="366">LOW</text>
+    <rect x="788" y="357" width="12" height="10" rx="2" fill="#1C2330" stroke="#30363D" />
+    <rect x="804" y="357" width="12" height="10" rx="2" fill="#26A641" />
+    <rect x="820" y="357" width="12" height="10" rx="2" fill="#39D353" />
+    <rect x="836" y="357" width="12" height="10" rx="2" fill="#58A6FF" />
+    <rect x="852" y="357" width="12" height="10" rx="2" fill="#A371F7" />
+    <text x="872" y="366">PEAK</text>
+  </g>
+
+  <!-- Footer KPI Strip -->
+  <line x1="32" y1="382" x2="{width - 32}" y2="382" stroke="#21262D" stroke-width="1" />
+  <g font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <text x="32" y="405" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#8B949E" letter-spacing="0.8">CONTRIBUTIONS (1Y)</text>
+    <text x="32" y="431" font-size="22" font-weight="700" fill="#F0F6FC">{stats.total:,}</text>
+
+    <text x="275" y="405" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#8B949E" letter-spacing="0.8">ACTIVE DAYS</text>
+    <text x="275" y="431" font-size="22" font-weight="700" fill="#3FB950">{stats.active_days}</text>
+
+    <text x="485" y="405" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#8B949E" letter-spacing="0.8">LONGEST STREAK</text>
+    <text x="485" y="431" font-size="22" font-weight="700" fill="#58A6FF">{stats.longest_streak}d</text>
+
+    <text x="720" y="405" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#8B949E" letter-spacing="0.8">BUSIEST DAY</text>
+    <text x="720" y="431" font-size="18" font-weight="700" fill="#D2A8FF">{escape(busiest_label)}</text>
+  </g>
+</svg>
+'''
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate isometric Contribution City SVG.")
+    parser.add_argument("--username", required=True, help="GitHub username")
+    parser.add_argument("--output", default="assets/contribution-city.svg", help="Output SVG path")
+    args = parser.parse_args(argv)
+
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    try:
+        weeks = fetch_contributions(args.username, token=token)
+    except (urllib.error.URLError, ValueError) as exc:
+        print(f"Error fetching contributions for {args.username}: {exc}", file=sys.stderr)
+        return 1
+
+    svg = render_city_svg(args.username, weeks)
+    out_path = Path(args.output)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(svg, encoding="utf-8")
+    stats = compute_stats(weeks)
+    print(
+        f"Generated {out_path} for @{args.username}: "
+        f"{stats.total} contributions, {stats.active_days} active days, "
+        f"longest streak {stats.longest_streak}d, busiest {stats.busiest_count} ({stats.busiest_date})"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

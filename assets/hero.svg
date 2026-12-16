@@ -1,102 +1,113 @@
-<svg width="1000" height="320" viewBox="0 0 1000 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="1000" height="256" viewBox="0 0 1000 256" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mahabub Shaddhow — Mobile App Engineer">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1000" y2="320" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#090D16" />
-      <stop offset="50%" stop-color="#0F172A" />
-      <stop offset="100%" stop-color="#090D16" />
+    <linearGradient id="heroBg" x1="0" y1="0" x2="1000" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D1117" />
+      <stop offset="55%" stop-color="#111824" />
+      <stop offset="100%" stop-color="#0D1117" />
     </linearGradient>
-    <linearGradient id="strokeGrad" x1="0" y1="0" x2="1000" y2="320" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4CC9F0" />
-      <stop offset="50%" stop-color="#7209B7" />
-      <stop offset="100%" stop-color="#F72585" />
+    <radialGradient id="heroGlow" cx="82%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#58A6FF" stop-opacity="0.18">
+        <animate attributeName="stop-opacity" values="0.12;0.24;0.12" dur="5.5s" repeatCount="indefinite" />
+      </stop>
+      <stop offset="55%" stop-color="#A371F7" stop-opacity="0.08">
+        <animate attributeName="stop-opacity" values="0.04;0.12;0.04" dur="5.5s" repeatCount="indefinite" />
+      </stop>
+      <stop offset="100%" stop-color="#0D1117" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accentLine" x1="36" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58A6FF" />
+      <stop offset="50%" stop-color="#A371F7" />
+      <stop offset="100%" stop-color="#3FB950" stop-opacity="0" />
     </linearGradient>
-    <linearGradient id="ringGrad" x1="0" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F72585" />
-      <stop offset="100%" stop-color="#4CC9F0" />
+    <linearGradient id="scanGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#58A6FF" stop-opacity="0" />
+      <stop offset="50%" stop-color="#58A6FF" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#58A6FF" stop-opacity="0" />
     </linearGradient>
+    <clipPath id="heroClip">
+      <rect x="1" y="1" width="998" height="254" rx="16" />
+    </clipPath>
   </defs>
 
-  <rect width="1000" height="320" rx="22" fill="url(#bg)" />
+  <!-- Card Frame -->
+  <rect x="1" y="1" width="998" height="254" rx="16" fill="url(#heroBg)" stroke="#30363D" stroke-width="1.5" />
+  <rect x="2" y="2" width="996" height="252" rx="15" fill="url(#heroGlow)" />
 
-  <!-- Animated Glowing Orbs -->
-  <circle cx="840" cy="70" r="140" fill="#F72585" fill-opacity="0.16">
-    <animate attributeName="r" values="130;165;130" dur="6s" repeatCount="indefinite" />
-    <animate attributeName="fill-opacity" values="0.12;0.24;0.12" dur="6s" repeatCount="indefinite" />
-  </circle>
-  <circle cx="180" cy="260" r="160" fill="#4CC9F0" fill-opacity="0.12">
-    <animate attributeName="r" values="150;185;150" dur="7s" repeatCount="indefinite" />
-    <animate attributeName="fill-opacity" values="0.08;0.18;0.08" dur="7s" repeatCount="indefinite" />
-  </circle>
+  <!-- Top Edge Animated Shimmer Beam -->
+  <g clip-path="url(#heroClip)">
+    <rect x="-240" y="1" width="240" height="2" fill="url(#scanGrad)">
+      <animate attributeName="x" values="-240;1000" dur="4.8s" repeatCount="indefinite" />
+    </rect>
+  </g>
 
-  <rect x="1.5" y="1.5" width="997" height="317" rx="20.5" stroke="url(#strokeGrad)" stroke-width="1.5" stroke-opacity="0.65" />
+  <!-- Subtle Blueprint Grid Lines (Right Corner) -->
+  <g stroke="#21262D" stroke-width="1" opacity="0.55">
+    <line x1="640" y1="2" x2="640" y2="254" />
+    <line x1="760" y1="2" x2="760" y2="254" />
+    <line x1="880" y1="2" x2="880" y2="254" />
+    <line x1="620" y1="86" x2="998" y2="86" />
+    <line x1="620" y1="170" x2="998" y2="170" />
+  </g>
 
-  <!-- Status Badge with Radar Pulse -->
-  <rect x="48" y="38" width="270" height="28" rx="14" fill="#131C31" stroke="#334155" />
-  <circle cx="64" cy="52" r="4" fill="#10B981" fill-opacity="0.6">
-    <animate attributeName="r" values="4;10;4" dur="2s" repeatCount="indefinite" />
-    <animate attributeName="fill-opacity" values="0.7;0;0.7" dur="2s" repeatCount="indefinite" />
+  <!-- Availability Pill -->
+  <rect x="36" y="28" width="276" height="26" rx="13" fill="#161B22" stroke="#30363D" />
+  <circle cx="52" cy="41" r="4" fill="#3FB950" fill-opacity="0.35">
+    <animate attributeName="r" values="4;8;4" dur="2.2s" repeatCount="indefinite" />
+    <animate attributeName="fill-opacity" values="0.55;0;0.55" dur="2.2s" repeatCount="indefinite" />
   </circle>
-  <circle cx="64" cy="52" r="4" fill="#10B981" />
-  <text x="78" y="56" font-family="monospace" font-size="11" font-weight="bold" fill="#4CC9F0">OPEN FOR COLLAB + FREELANCE</text>
+  <circle cx="52" cy="41" r="3.6" fill="#3FB950" />
+  <text x="65" y="45" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#E6EDF3" letter-spacing="0.4">OPEN TO ENGINEERING &amp; FREELANCE</text>
 
   <!-- Identity -->
-  <text x="48" y="116" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F8FAFC">Mahabub Shaddhow</text>
-  <text x="48" y="148" font-family="sans-serif" font-size="17" fill="#94A3B8">Mobile App Engineer | Creative UI Architect</text>
-  <text x="48" y="176" font-family="sans-serif" font-size="13.5" fill="#64748B">Crafting high-performance Flutter and Native Android apps</text>
-  <text x="48" y="196" font-family="sans-serif" font-size="13.5" fill="#64748B">with glassmorphic interfaces, motion design and AI workflows.</text>
-
-  <!-- Tech Pills -->
-  <rect x="48" y="224" width="82" height="28" rx="8" fill="#1E293B" />
-  <text x="67" y="242" font-family="sans-serif" font-size="12" font-weight="bold" fill="#E2E8F0">Flutter</text>
-
-  <rect x="140" y="224" width="112" height="28" rx="8" fill="#1E293B" />
-  <text x="155" y="242" font-family="sans-serif" font-size="12" font-weight="bold" fill="#E2E8F0">Android Java</text>
-
-  <rect x="262" y="224" width="90" height="28" rx="8" fill="#1E293B" />
-  <text x="280" y="242" font-family="sans-serif" font-size="12" font-weight="bold" fill="#E2E8F0">Firebase</text>
-
-  <rect x="362" y="224" width="112" height="28" rx="8" fill="#1E293B" />
-  <text x="378" y="242" font-family="sans-serif" font-size="12" font-weight="bold" fill="#E2E8F0">Figma + Motion</text>
-
-  <text x="48" y="286" font-family="monospace" font-size="11" fill="#64748B">@shaddhow  |  B.Sc. in CSE (BUBT)  |  Dhaka, Bangladesh</text>
-
-  <!-- Right Side Interactive Device UI -->
-  <rect x="650" y="28" width="290" height="264" rx="24" fill="#0B1120" stroke="#334155" stroke-width="1.5" />
-  <rect x="758" y="40" width="74" height="9" rx="4.5" fill="#1E293B" />
-
-  <!-- CRConnect Live Card -->
-  <rect x="668" y="64" width="254" height="72" rx="14" fill="#131C31" stroke="#4CC9F0" stroke-opacity="0.45" />
-  <circle cx="700" cy="100" r="14" fill="#4CC9F0" fill-opacity="0.2">
-    <animate attributeName="r" values="12;16;12" dur="3s" repeatCount="indefinite" />
-  </circle>
-  <circle cx="700" cy="100" r="6" fill="#4CC9F0" />
-  <text x="726" y="95" font-family="sans-serif" font-size="13" font-weight="bold" fill="#F8FAFC">CRConnect v1.2</text>
-  <text x="726" y="112" font-family="sans-serif" font-size="11" fill="#94A3B8">Live Campus Election Engine</text>
-  <rect x="862" y="84" width="46" height="20" rx="6" fill="#10B981" fill-opacity="0.2" />
-  <text x="872" y="98" font-family="monospace" font-size="10" font-weight="bold" fill="#34D399">
-    LIVE
-    <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite" />
-  </text>
-
-  <!-- Caloriq Animated Macro Ring Card -->
-  <rect x="668" y="148" width="254" height="80" rx="14" fill="#131C31" stroke="#F72585" stroke-opacity="0.45" />
-  <circle cx="702" cy="188" r="18" stroke="#1E293B" stroke-width="4" fill="none" />
-  <circle cx="702" cy="188" r="18" stroke="url(#ringGrad)" stroke-width="4" stroke-dasharray="75 115" stroke-linecap="round" fill="none">
-    <animate attributeName="stroke-dashoffset" values="0;-190" dur="4s" repeatCount="indefinite" />
-  </circle>
-  <text x="734" y="183" font-family="sans-serif" font-size="13" font-weight="bold" fill="#F8FAFC">Caloriq Nutrition</text>
-  <text x="734" y="200" font-family="sans-serif" font-size="11" fill="#94A3B8">BMR / TDEE Macro Telemetry</text>
-  <rect x="734" y="210" width="58" height="4" rx="2" fill="#4CC9F0">
-    <animate attributeName="width" values="42;62;42" dur="3.5s" repeatCount="indefinite" />
+  <text x="36" y="102" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="38" font-weight="800" fill="#F0F6FC" letter-spacing="-0.6">Mahabub Shaddhow</text>
+  <rect x="36" y="114" width="240" height="2.5" rx="1.25" fill="url(#accentLine)">
+    <animate attributeName="width" values="180;280;180" dur="4.2s" repeatCount="indefinite" />
   </rect>
-  <rect x="802" y="210" width="40" height="4" rx="2" fill="#F72585" />
-  <rect x="848" y="210" width="28" height="4" rx="2" fill="#A855F7" />
+  <text x="36" y="144" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600" fill="#58A6FF">Mobile App Engineer · Flutter &amp; Native Android (Kotlin)</text>
+  <text x="36" y="170" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13.5" fill="#8B949E">Shipping offline-first Android &amp; Flutter products, on-device AI tools, and motion-driven UI.</text>
 
-  <!-- Floating Bottom Nav Dock -->
-  <rect x="698" y="242" width="194" height="32" rx="16" fill="#1E293B" stroke="#475569" />
-  <circle cx="738" cy="258" r="5" fill="#4CC9F0" />
-  <circle cx="795" cy="258" r="6" fill="#F72585">
-    <animate attributeName="r" values="5.5;7.5;5.5" dur="2.5s" repeatCount="indefinite" />
+  <!-- Core Pills -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">
+    <rect x="36" y="194" width="76" height="26" rx="6" fill="#161B22" stroke="#30363D" />
+    <text x="74" y="211" text-anchor="middle" fill="#E6EDF3">Flutter</text>
+
+    <rect x="120" y="194" width="70" height="26" rx="6" fill="#161B22" stroke="#30363D" />
+    <text x="155" y="211" text-anchor="middle" fill="#E6EDF3">Kotlin</text>
+
+    <rect x="198" y="194" width="84" height="26" rx="6" fill="#161B22" stroke="#30363D" />
+    <text x="240" y="211" text-anchor="middle" fill="#E6EDF3">Firebase</text>
+
+    <rect x="290" y="194" width="74" height="26" rx="6" fill="#161B22" stroke="#30363D" />
+    <text x="327" y="211" text-anchor="middle" fill="#E6EDF3">Python</text>
+
+    <rect x="372" y="194" width="120" height="26" rx="6" fill="#161B22" stroke="#30363D" />
+    <text x="432" y="211" text-anchor="middle" fill="#E6EDF3">Motion Design</text>
+  </g>
+
+  <!-- Right-Side Recruiter Signal Panel -->
+  <rect x="640" y="26" width="324" height="204" rx="12" fill="#161B22" fill-opacity="0.92" stroke="#30363D" stroke-width="1.2" />
+  <text x="660" y="50" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="1.1">RECRUITER SNAPSHOT</text>
+  <line x1="660" y1="62" x2="944" y2="62" stroke="#21262D" stroke-width="1" />
+
+  <!-- Row 1 -->
+  <circle cx="664" cy="80" r="3" fill="#58A6FF">
+    <animate attributeName="opacity" values="1;0.35;1" dur="2.6s" begin="0s" repeatCount="indefinite" />
   </circle>
-  <circle cx="852" cy="258" r="5" fill="#64748B" />
+  <text x="674" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#58A6FF">PRIMARY TRACK</text>
+  <text x="660" y="102" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#F0F6FC">Android (Kotlin/Java) &amp; Flutter</text>
+
+  <!-- Row 2 -->
+  <circle cx="664" cy="126" r="3" fill="#3FB950">
+    <animate attributeName="opacity" values="1;0.35;1" dur="2.6s" begin="0.8s" repeatCount="indefinite" />
+  </circle>
+  <text x="674" y="130" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#3FB950">SHIPPED PROOF</text>
+  <text x="660" y="148" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#F0F6FC">CRConnect · SpendSnap · Caloriq</text>
+
+  <!-- Row 3 -->
+  <circle cx="664" cy="172" r="3" fill="#A371F7">
+    <animate attributeName="opacity" values="1;0.35;1" dur="2.6s" begin="1.6s" repeatCount="indefinite" />
+  </circle>
+  <text x="674" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#A371F7">LOCATION &amp; EDUCATION</text>
+  <text x="660" y="194" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#F0F6FC">Dhaka (UTC+6) · B.Sc. CSE @ BUBT</text>
+  <text x="660" y="214" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8B949E">@shaddhow · github.com/shaddhow</text>
 </svg>
