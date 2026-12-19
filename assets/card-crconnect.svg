@@ -17,7 +17,7 @@
 
   <text x="24" y="40" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="19" font-weight="700" fill="#F0F6FC">CRConnect</text>
   <rect x="134" y="23" width="54" height="21" rx="6" fill="#161B22" stroke="#30363D" />
-  <text x="161" y="37" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#58A6FF">v1.3.1</text>
+  <text x="161" y="37" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#58A6FF">v1.5.0</text>
 
   <rect x="352" y="22" width="114" height="23" rx="11.5" fill="#161B22" stroke="#238636" stroke-opacity="0.7" />
   <circle cx="366" cy="33.5" r="3.2" fill="#3FB950">

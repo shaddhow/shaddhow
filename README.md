@@ -36,5 +36,10 @@
   <a href="https://linkedin.com/in/mahabubshaddhow"><img src="./assets/social-linkedin.svg" width="49%" alt="LinkedIn" /></a>
   <a href="https://facebook.com/mahabubshaddhow"><img src="./assets/social-facebook.svg" width="49%" alt="Facebook" /></a>
 </p>
+<p><sub>
+  <a href="https://dev.to/shaddhow">DEV Community</a> &nbsp;·&nbsp;
+  <a href="https://hashnode.com/@shaddhow">Hashnode</a> &nbsp;·&nbsp;
+  <a href="https://www.youtube.com/channel/UC6iHeEbDApU77TkLnsmIoSQ">YouTube</a>
+</sub></p>
 
 </div>
