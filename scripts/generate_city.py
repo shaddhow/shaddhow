@@ -314,7 +314,7 @@ def _render_building(
     full_right = f"{tx_s:.1f},{ty_s:.1f} {tx_e:.1f},{ty_e:.1f} {bx_e:.1f},{by_e:.1f} {bx_s:.1f},{by_s:.1f}"
     full_top = f"{tx_n:.1f},{ty_n:.1f} {tx_e:.1f},{ty_e:.1f} {tx_s:.1f},{ty_s:.1f} {tx_w:.1f},{ty_w:.1f}"
 
-    if tier == 0:
+    if tier <= 1:
         return (
             f'<polygon points="{full_left}" fill="{left_color}" />'
             f'<polygon points="{full_right}" fill="{right_color}" />'
@@ -325,7 +325,7 @@ def _render_building(
     flat_right = f"{bx_s:.1f},{by_s:.1f} {bx_e:.1f},{by_e:.1f} {bx_e:.1f},{by_e:.1f} {bx_s:.1f},{by_s:.1f}"
     flat_top = f"{bx_n:.1f},{by_n:.1f} {bx_e:.1f},{by_e:.1f} {bx_s:.1f},{by_s:.1f} {bx_w:.1f},{by_w:.1f}"
 
-    # 9s continuous construction loop: flat -> smooth rise -> hold skyline -> fold down -> repeat
+    # 9s continuous construction loop: flat -> smooth rise -> hold skyline -> fold down
     p = min(max(progress, 0.0), 1.0)
     t_start = round(0.02 + p * 0.22, 3)
     t_peak = round(t_start + 0.10, 3)
@@ -407,12 +407,12 @@ def render_city_svg(
     trimmed_weeks = weeks[-26:]
     num_weeks = max(len(trimmed_weeks), 1)
 
-    width, height = 1000, 460
-    dx = 20.5
-    dy = 5.6
-    # Center the 26x7 diamond grid horizontally around width/2 and keep vertical bounds in [66, 355]
+    width, height = 840, 420
+    dx = 18.0
+    dy = 5.0
+    # Center the 26x7 diamond grid horizontally around width/2 and keep vertical bounds in [66, 335]
     origin_x = (width / 2.0) - ((num_weeks - 1 - 6) / 2.0) * dx
-    origin_y = 154.0
+    origin_y = 148.0
 
     # Baseplate diamond corners surrounding the full grid
     pad = 0.85
@@ -461,10 +461,10 @@ def render_city_svg(
 
     # Subtle deterministic starfield in the dark sky
     stars = [
-        (82, 92, 1.1, 0.35), (154, 78, 1.4, 0.5), (240, 108, 1.0, 0.3),
-        (340, 84, 1.2, 0.4), (470, 74, 1.5, 0.55), (610, 88, 1.1, 0.35),
-        (730, 76, 1.3, 0.45), (845, 96, 1.0, 0.35), (924, 82, 1.4, 0.5),
-        (118, 134, 1.0, 0.25), (885, 138, 1.2, 0.35), (792, 118, 1.0, 0.3),
+        (72, 88, 1.1, 0.35), (138, 76, 1.4, 0.5), (210, 102, 1.0, 0.3),
+        (300, 80, 1.2, 0.4), (410, 72, 1.5, 0.55), (520, 84, 1.1, 0.35),
+        (620, 74, 1.3, 0.45), (710, 92, 1.0, 0.35), (776, 80, 1.4, 0.5),
+        (104, 126, 1.0, 0.25), (748, 130, 1.2, 0.35), (672, 112, 1.0, 0.3),
     ]
     stars_svg = "".join(
         f'<circle cx="{sx}" cy="{sy}" r="{sr}" fill="#94A3B8" fill-opacity="{so}" />'
@@ -511,17 +511,17 @@ def render_city_svg(
 
   <!-- Header -->
   <g>
-    <text x="32" y="42" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#F0F6FC" letter-spacing="0.4">CONTRIBUTION CITY</text>
-    <rect x="228" y="24" width="96" height="22" rx="6" fill="#161B22" stroke="#30363D" />
-    <text x="276" y="39" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#58A6FF">@{safe_user}</text>
-    <text x="32" y="61" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" fill="#8B949E">26-week live skyline — towers continuously rise with daily commit intensity</text>
+    <text x="28" y="40" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#F0F6FC" letter-spacing="0.3">CONTRIBUTION CITY</text>
+    <rect x="234" y="21" width="104" height="24" rx="6" fill="#161B22" stroke="#30363D" />
+    <text x="286" y="37" text-anchor="middle" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#58A6FF">@{safe_user}</text>
+    <text x="28" y="61" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#9CA3AF">26-week live skyline — towers rise with daily commit intensity</text>
 
     <!-- Live Sync Pill -->
-    <rect x="772" y="24" width="196" height="26" rx="13" fill="#161B22" stroke="#30363D" />
-    <circle cx="788" cy="37" r="3.8" fill="#3FB950">
+    <rect x="598" y="21" width="214" height="28" rx="14" fill="#161B22" stroke="#30363D" />
+    <circle cx="614" cy="35" r="3.8" fill="#3FB950">
       <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite" />
     </circle>
-    <text x="800" y="41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#E6EDF3">SYNCED {updated_label}</text>
+    <text x="626" y="39" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="600" fill="#E6EDF3">SYNCED {updated_label}</text>
   </g>
 
   <!-- Isometric Baseplate -->
@@ -535,30 +535,30 @@ def render_city_svg(
   <g>{"".join(buildings_svg)}</g>
 
   <!-- Legend -->
-  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8B949E">
-    <text x="760" y="366">LOW</text>
-    <rect x="788" y="357" width="12" height="10" rx="2" fill="#1C2330" stroke="#30363D" />
-    <rect x="804" y="357" width="12" height="10" rx="2" fill="#26A641" />
-    <rect x="820" y="357" width="12" height="10" rx="2" fill="#39D353" />
-    <rect x="836" y="357" width="12" height="10" rx="2" fill="#58A6FF" />
-    <rect x="852" y="357" width="12" height="10" rx="2" fill="#A371F7" />
-    <text x="872" y="366">PEAK</text>
+  <g font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" fill="#8B949E">
+    <text x="604" y="328">LOW</text>
+    <rect x="634" y="319" width="13" height="11" rx="2" fill="#1C2330" stroke="#30363D" />
+    <rect x="652" y="319" width="13" height="11" rx="2" fill="#26A641" />
+    <rect x="670" y="319" width="13" height="11" rx="2" fill="#39D353" />
+    <rect x="688" y="319" width="13" height="11" rx="2" fill="#58A6FF" />
+    <rect x="706" y="319" width="13" height="11" rx="2" fill="#A371F7" />
+    <text x="726" y="328">PEAK</text>
   </g>
 
   <!-- Footer KPI Strip -->
-  <line x1="32" y1="382" x2="{width - 32}" y2="382" stroke="#21262D" stroke-width="1" />
-  <g font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
-    <text x="32" y="405" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#8B949E" letter-spacing="0.8">CONTRIBUTIONS (1Y)</text>
-    <text x="32" y="431" font-size="22" font-weight="700" fill="#F0F6FC">{stats.total:,}</text>
+  <line x1="28" y1="344" x2="{width - 28}" y2="344" stroke="#21262D" stroke-width="1" />
+  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+    <text x="28" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#8B949E" letter-spacing="0.6">CONTRIBUTIONS (1Y)</text>
+    <text x="28" y="396" font-size="24" font-weight="700" fill="#F0F6FC">{stats.total:,}</text>
 
-    <text x="275" y="405" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#8B949E" letter-spacing="0.8">ACTIVE DAYS</text>
-    <text x="275" y="431" font-size="22" font-weight="700" fill="#3FB950">{stats.active_days}</text>
+    <text x="236" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#8B949E" letter-spacing="0.6">ACTIVE DAYS</text>
+    <text x="236" y="396" font-size="24" font-weight="700" fill="#3FB950">{stats.active_days}</text>
 
-    <text x="485" y="405" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#8B949E" letter-spacing="0.8">LONGEST STREAK</text>
-    <text x="485" y="431" font-size="22" font-weight="700" fill="#58A6FF">{stats.longest_streak}d</text>
+    <text x="414" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#8B949E" letter-spacing="0.6">LONGEST STREAK</text>
+    <text x="414" y="396" font-size="24" font-weight="700" fill="#58A6FF">{stats.longest_streak}d</text>
 
-    <text x="720" y="405" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#8B949E" letter-spacing="0.8">BUSIEST DAY</text>
-    <text x="720" y="431" font-size="18" font-weight="700" fill="#D2A8FF">{escape(busiest_label)}</text>
+    <text x="604" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#8B949E" letter-spacing="0.6">BUSIEST DAY</text>
+    <text x="604" y="396" font-size="20" font-weight="700" fill="#D2A8FF">{escape(busiest_label)}</text>
   </g>
 </svg>
 '''
