@@ -16,7 +16,10 @@
     <rect x="1" y="1" width="410" height="3" fill="#F78166" />
   </g>
 
-  <text x="20" y="38" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">CPU Scheduler Sim</text>
+  <rect x="20" y="23" width="10" height="3.5" rx="1" fill="#F78166" />
+  <rect x="24" y="28.5" width="12" height="3.5" rx="1" fill="#E3B341" />
+  <rect x="20" y="34" width="14" height="3.5" rx="1" fill="#58A6FF" />
+  <text x="42" y="38" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#F0F6FC">CPU Scheduler Sim</text>
 
   <rect x="294" y="20" width="98" height="24" rx="12" fill="#161B22" stroke="#D29922" stroke-opacity="0.75" />
   <circle cx="308" cy="32" r="3.2" fill="#F78166">

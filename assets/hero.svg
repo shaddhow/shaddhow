@@ -36,13 +36,14 @@
     </rect>
   </g>
 
-  <!-- Subtle Blueprint Grid Lines -->
+  <!-- Subtle Blueprint Grid Lines & Activity Wave -->
   <g stroke="#21262D" stroke-width="1" opacity="0.5">
     <line x1="548" y1="2" x2="548" y2="238" />
     <line x1="694" y1="2" x2="694" y2="238" />
     <line x1="528" y1="80" x2="838" y2="80" />
     <line x1="528" y1="160" x2="838" y2="160" />
   </g>
+  <path d="M28 176 Q 90 164, 150 174 T 270 166 T 390 175 T 510 162" stroke="url(#accentLine)" stroke-width="1.4" opacity="0.24" fill="none" />
 
   <!-- Availability Pill -->
   <rect x="28" y="22" width="288" height="28" rx="14" fill="#161B22" stroke="#30363D" />
@@ -57,22 +58,27 @@
   <text x="28" y="136" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="600" fill="#58A6FF">Mobile App Engineer · Flutter &amp; Native Android (Kotlin)</text>
   <text x="28" y="162" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" fill="#9CA3AF">Offline-first Android &amp; Flutter products, on-device AI &amp; motion UI.</text>
 
-  <!-- Core Pills -->
-  <g font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600">
-    <rect x="28" y="186" width="80" height="28" rx="7" fill="#161B22" stroke="#30363D" />
-    <text x="68" y="204" text-anchor="middle" fill="#E6EDF3">Flutter</text>
+  <!-- Core Pills with Vector Icons -->
+  <g font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="600">
+    <rect x="28" y="186" width="88" height="28" rx="7" fill="#161B22" stroke="#30363D" />
+    <path d="M40 200 L46 194 L49 194 L43 200 L49 206 L46 206 Z" fill="#58A6FF" />
+    <text x="77" y="204" text-anchor="middle" fill="#E6EDF3">Flutter</text>
 
-    <rect x="116" y="186" width="74" height="28" rx="7" fill="#161B22" stroke="#30363D" />
-    <text x="153" y="204" text-anchor="middle" fill="#E6EDF3">Kotlin</text>
+    <rect x="124" y="186" width="82" height="28" rx="7" fill="#161B22" stroke="#30363D" />
+    <polygon points="134,194 144,194 139,200 144,206 134,206" fill="#A371F7" />
+    <text x="171" y="204" text-anchor="middle" fill="#E6EDF3">Kotlin</text>
 
-    <rect x="198" y="186" width="88" height="28" rx="7" fill="#161B22" stroke="#30363D" />
-    <text x="242" y="204" text-anchor="middle" fill="#E6EDF3">Firebase</text>
+    <rect x="214" y="186" width="94" height="28" rx="7" fill="#161B22" stroke="#30363D" />
+    <polygon points="228,193 233,205 224,205" fill="#F78166" />
+    <text x="267" y="204" text-anchor="middle" fill="#E6EDF3">Firebase</text>
 
-    <rect x="294" y="186" width="76" height="28" rx="7" fill="#161B22" stroke="#30363D" />
-    <text x="332" y="204" text-anchor="middle" fill="#E6EDF3">Python</text>
+    <rect x="316" y="186" width="84" height="28" rx="7" fill="#161B22" stroke="#30363D" />
+    <circle cx="330" cy="200" r="4" stroke="#3FB950" stroke-width="1.6" fill="none" />
+    <text x="364" y="204" text-anchor="middle" fill="#E6EDF3">Python</text>
 
-    <rect x="378" y="186" width="124" height="28" rx="7" fill="#161B22" stroke="#30363D" />
-    <text x="440" y="204" text-anchor="middle" fill="#E6EDF3">Motion Design</text>
+    <rect x="408" y="186" width="128" height="28" rx="7" fill="#161B22" stroke="#30363D" />
+    <path d="M418 202 Q422 195 426 200 T434 198" stroke="#D2A8FF" stroke-width="1.6" fill="none" />
+    <text x="480" y="204" text-anchor="middle" fill="#E6EDF3">Motion UI</text>
   </g>
 
   <!-- Right-Side Recruiter Snapshot -->

@@ -281,6 +281,25 @@ def _iso_project(col: int, row: int, origin_x: float, origin_y: float, dx: float
     return x, y
 
 
+def _render_tree(cx: float, cy: float, scale: float = 1.0) -> str:
+    """Render a compact low-poly 3D isometric tree (trunk + 2-tone canopy)."""
+    tw = 1.2 * scale
+    th = 4.0 * scale
+    cw = 4.2 * scale
+    ch = 2.4 * scale
+    # Trunk
+    trunk = f'<rect x="{cx - tw / 2:.1f}" y="{cy - th:.1f}" width="{tw:.1f}" height="{th:.1f}" fill="#6E4E37" />'
+    # Lower canopy diamond/cone + upper crown
+    ty = cy - th
+    left_c = f"{cx - cw:.1f},{ty - 1.5 * scale:.1f} {cx:.1f},{ty + ch - 1.5 * scale:.1f} {cx:.1f},{ty - 7.5 * scale:.1f}"
+    right_c = f"{cx + cw:.1f},{ty - 1.5 * scale:.1f} {cx:.1f},{ty + ch - 1.5 * scale:.1f} {cx:.1f},{ty - 7.5 * scale:.1f}"
+    return (
+        f"{trunk}"
+        f'<polygon points="{left_c}" fill="#2EA043" />'
+        f'<polygon points="{right_c}" fill="#196C2E" />'
+    )
+
+
 def _render_building(
     cx: float,
     cy: float,
@@ -290,6 +309,7 @@ def _render_building(
     tier: int,
     animate_beacon: bool,
     progress: float = 0.0,
+    peak_label: str = "",
 ) -> str:
     """Render one isometric 3D building prism with a continuous 9s build/rebuild SMIL loop."""
     top_color, left_color, right_color = TIER_COLORS[tier]
@@ -328,33 +348,64 @@ def _render_building(
     # 9s continuous construction loop: flat -> smooth rise -> hold skyline -> fold down
     p = min(max(progress, 0.0), 1.0)
     t_start = round(0.02 + p * 0.22, 3)
-    t_peak = round(t_start + 0.10, 3)
+    t_peak = round(t_start + 0.11, 3)
     t_hold = round(0.78 + p * 0.07, 3)
     t_end = round(t_hold + 0.08, 3)
-    key_times = f"0;{t_start};{t_peak};{t_hold};{t_end};1"
-    splines = "0 0 1 1;0.22 1 0.36 1;0 0 1 1;0.4 0 0.8 1;0 0 1 1"
+    key_times = f"0;{t_peak};{t_hold};1"
+    splines = "0.22 1 0.36 1;0 0 1 1;0.4 0 0.8 1"
     loop_dur = "9s"
 
     parts = [
         f'<polygon points="{flat_left}" fill="{left_color}">'
-        f'<animate attributeName="points" values="{flat_left};{flat_left};{full_left};{full_left};{flat_left};{flat_left}" '
+        f'<animate attributeName="points" values="{flat_left};{full_left};{full_left};{flat_left}" '
         f'keyTimes="{key_times}" calcMode="spline" keySplines="{splines}" dur="{loop_dur}" repeatCount="indefinite" />'
         "</polygon>",
         f'<polygon points="{flat_right}" fill="{right_color}">'
-        f'<animate attributeName="points" values="{flat_right};{flat_right};{full_right};{full_right};{flat_right};{flat_right}" '
+        f'<animate attributeName="points" values="{flat_right};{full_right};{full_right};{flat_right}" '
         f'keyTimes="{key_times}" calcMode="spline" keySplines="{splines}" dur="{loop_dur}" repeatCount="indefinite" />'
         "</polygon>",
         f'<polygon points="{flat_top}" fill="{top_color}">'
-        f'<animate attributeName="points" values="{flat_top};{flat_top};{full_top};{full_top};{flat_top};{flat_top}" '
+        f'<animate attributeName="points" values="{flat_top};{full_top};{full_top};{flat_top}" '
         f'keyTimes="{key_times}" calcMode="spline" keySplines="{splines}" dur="{loop_dur}" repeatCount="indefinite" />'
         "</polygon>",
     ]
 
-    # Lit skyscraper windows light up as each tower finishes rising and dim on rebuild
+    # Stepped architectural crown on tall peak towers
+    crown_h = 0.0
+    if tier == 4 and height >= 40.0:
+        crown_h = 9.0
+        cw = w * 0.56
+        ch = h * 0.56
+        cbx_n, cby_n = cx, ty_n + (h - ch)
+        cbx_e, cby_e = cx + cw, ty_e
+        cbx_s, cby_s = cx, ty_s - (h - ch)
+        cbx_w, cby_w = cx - cw, ty_w
+        ctx_n, cty_n = cbx_n, cby_n - crown_h
+        ctx_e, cty_e = cbx_e, cby_e - crown_h
+        ctx_s, cty_s = cbx_s, cby_s - crown_h
+        ctx_w, cty_w = cbx_w, cby_w - crown_h
+        c_left = f"{ctx_w:.1f},{cty_w:.1f} {ctx_s:.1f},{cty_s:.1f} {cbx_s:.1f},{cby_s:.1f} {cbx_w:.1f},{cby_w:.1f}"
+        c_right = f"{ctx_s:.1f},{cty_s:.1f} {ctx_e:.1f},{cty_e:.1f} {cbx_e:.1f},{cby_e:.1f} {cbx_s:.1f},{cby_s:.1f}"
+        c_top = f"{ctx_n:.1f},{cty_n:.1f} {ctx_e:.1f},{cty_e:.1f} {ctx_s:.1f},{cty_s:.1f} {ctx_w:.1f},{cty_w:.1f}"
+        c_on = round(min(t_peak + 0.02, t_hold - 0.02), 3)
+        c_times = f"0;{t_peak};{c_on};{t_hold};{t_end};1"
+        parts.extend([
+            f'<polygon points="{c_left}" fill="{left_color}" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{c_times}" dur="{loop_dur}" repeatCount="indefinite" /></polygon>',
+            f'<polygon points="{c_right}" fill="{right_color}" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{c_times}" dur="{loop_dur}" repeatCount="indefinite" /></polygon>',
+            f'<polygon points="{c_top}" fill="#C084FC" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{c_times}" dur="{loop_dur}" repeatCount="indefinite" /></polygon>',
+        ])
+
+    # Lit skyscraper windows + vertical glass facade highlights
     if tier >= 3 and height >= 36.0:
         win_color = "#F8FAFC" if tier == 4 else "#E0F2FE"
         win_on = round(min(t_peak + 0.02, t_hold - 0.02), 3)
         win_times = f"0;{t_peak};{win_on};{t_hold};{t_end};1"
+        glass_h = max(8.0, height - 10.0)
+        parts.append(
+            f'<rect x="{cx - w * 0.22:.1f}" y="{ty_s + 4.0:.1f}" width="1.4" height="{glass_h:.1f}" fill="{win_color}" fill-opacity="0">'
+            f'<animate attributeName="fill-opacity" values="0;0;0.20;0.20;0;0" keyTimes="{win_times}" dur="{loop_dur}" repeatCount="indefinite" />'
+            "</rect>"
+        )
         floors = min(4, int((height - 14) // 14))
         for f_idx in range(floors):
             wy = ty_s + 10.0 + f_idx * 13.0
@@ -373,11 +424,12 @@ def _render_building(
 
     # Rooftop beacon + subtle holographic build spire on peak towers
     if animate_beacon and tier == 4:
-        spire_top = ty_n - 9.0
+        spire_base = ty_n - crown_h + h * 0.4
+        spire_top = ty_n - crown_h - 9.0
         b_on = round(min(t_peak + 0.02, t_hold - 0.02), 3)
         b_times = f"0;{t_peak};{b_on};{t_hold};{t_end};1"
         parts.append(
-            f'<line x1="{cx:.1f}" y1="{ty_n + h * 0.4:.1f}" x2="{cx:.1f}" y2="{spire_top:.1f}" stroke="#D2A8FF" stroke-width="1.2" stroke-opacity="0">'
+            f'<line x1="{cx:.1f}" y1="{spire_base:.1f}" x2="{cx:.1f}" y2="{spire_top:.1f}" stroke="#D2A8FF" stroke-width="1.2" stroke-opacity="0">'
             f'<animate attributeName="stroke-opacity" values="0;0;0.85;0.85;0;0" keyTimes="{b_times}" dur="{loop_dur}" repeatCount="indefinite" />'
             "</line>"
         )
@@ -385,6 +437,18 @@ def _render_building(
             f'<circle cx="{cx:.1f}" cy="{spire_top:.1f}" r="2.2" fill="#D2A8FF" opacity="0">'
             f'<animate attributeName="opacity" values="0;0;1;0.3;1;0;0" keyTimes="0;{t_peak};{b_on};{round((b_on + t_hold) / 2, 3)};{t_hold};{t_end};1" dur="{loop_dur}" repeatCount="indefinite" />'
             "</circle>"
+        )
+
+    if peak_label:
+        tag_y = ty_n - crown_h - 17.0
+        p_on = round(min(t_peak + 0.02, t_hold - 0.02), 3)
+        p_times = f"0;{t_peak};{p_on};{t_hold};{t_end};1"
+        parts.append(
+            f'<g opacity="0">'
+            f'<rect x="{cx - 24:.1f}" y="{tag_y - 10:.1f}" width="48" height="14" rx="4" fill="#161B22" stroke="#A371F7" stroke-width="0.8" />'
+            f'<text x="{cx:.1f}" y="{tag_y:.1f}" text-anchor="middle" font-family="\'Cascadia Code\', Consolas, monospace" font-size="8" font-weight="700" fill="#D2A8FF">{peak_label}</text>'
+            f'<animate attributeName="opacity" values="0;0;0.95;0.95;0;0" keyTimes="{p_times}" dur="{loop_dur}" repeatCount="indefinite" />'
+            "</g>"
         )
 
     return "".join(parts)
@@ -408,19 +472,46 @@ def render_city_svg(
     num_weeks = max(len(trimmed_weeks), 1)
 
     width, height = 840, 420
-    dx = 18.0
-    dy = 5.0
-    # Center the 26x7 diamond grid horizontally around width/2 and keep vertical bounds in [66, 335]
+    dx = 17.0
+    dy = 4.7
+    # Center the 26x7 diamond grid horizontally around width/2 and leave room for boulevard + river
     origin_x = (width / 2.0) - ((num_weeks - 1 - 6) / 2.0) * dx
-    origin_y = 148.0
+    origin_y = 136.0
 
-    # Baseplate diamond corners surrounding the full grid
-    pad = 0.85
-    bp_n = _iso_project(-pad, -pad, origin_x, origin_y, dx, dy)
-    bp_e = _iso_project(num_weeks - 1 + pad, -pad, origin_x, origin_y, dx, dy)
-    bp_s = _iso_project(num_weeks - 1 + pad, 6 + pad, origin_x, origin_y, dx, dy)
-    bp_w = _iso_project(-pad, 6 + pad, origin_x, origin_y, dx, dy)
+    # Baseplate diamond corners surrounding the full city + boulevard + riverfront
+    pad_w, pad_e = 1.0, 1.0
+    pad_n, pad_s = 0.85, 2.35
+    bp_n = _iso_project(-pad_w, -pad_n, origin_x, origin_y, dx, dy)
+    bp_e = _iso_project(num_weeks - 1 + pad_e, -pad_n, origin_x, origin_y, dx, dy)
+    bp_s = _iso_project(num_weeks - 1 + pad_e, 6 + pad_s, origin_x, origin_y, dx, dy)
+    bp_w = _iso_project(-pad_w, 6 + pad_s, origin_x, origin_y, dx, dy)
     base_depth = 14.0
+
+    # Isometric Boulevard Road (row 6.7 .. 7.45) & Canal/River (row 7.55 .. 8.35)
+    rd_nw = _iso_project(-pad_w, 6.65, origin_x, origin_y, dx, dy)
+    rd_ne = _iso_project(num_weeks - 1 + pad_e, 6.65, origin_x, origin_y, dx, dy)
+    rd_se = _iso_project(num_weeks - 1 + pad_e, 7.45, origin_x, origin_y, dx, dy)
+    rd_sw = _iso_project(-pad_w, 7.45, origin_x, origin_y, dx, dy)
+    rd_mid_w = _iso_project(-pad_w + 0.3, 7.05, origin_x, origin_y, dx, dy)
+    rd_mid_e = _iso_project(num_weeks - 1 + pad_e - 0.3, 7.05, origin_x, origin_y, dx, dy)
+
+    rv_nw = _iso_project(-pad_w, 7.58, origin_x, origin_y, dx, dy)
+    rv_ne = _iso_project(num_weeks - 1 + pad_e, 7.58, origin_x, origin_y, dx, dy)
+    rv_se = _iso_project(num_weeks - 1 + pad_e, 8.32, origin_x, origin_y, dx, dy)
+    rv_sw = _iso_project(-pad_w, 8.32, origin_x, origin_y, dx, dy)
+    rv_mid_w = _iso_project(-pad_w + 0.4, 7.95, origin_x, origin_y, dx, dy)
+    rv_mid_e = _iso_project(num_weeks - 1 + pad_e - 0.4, 7.95, origin_x, origin_y, dx, dy)
+
+    # Two isometric bridges across the canal
+    bridges_svg: list[str] = []
+    for b_col in (7.0, 18.0):
+        bw_n = _iso_project(b_col - 0.6, 7.48, origin_x, origin_y, dx, dy)
+        be_n = _iso_project(b_col + 0.6, 7.48, origin_x, origin_y, dx, dy)
+        be_s = _iso_project(b_col + 0.6, 8.38, origin_x, origin_y, dx, dy)
+        bw_s = _iso_project(b_col - 0.6, 8.38, origin_x, origin_y, dx, dy)
+        bridges_svg.append(
+            f'<polygon points="{bw_n[0]:.1f},{bw_n[1]:.1f} {be_n[0]:.1f},{be_n[1]:.1f} {be_s[0]:.1f},{be_s[1]:.1f} {bw_s[0]:.1f},{bw_s[1]:.1f}" fill="#30363D" stroke="#58A6FF" stroke-width="0.6" stroke-opacity="0.55" />'
+        )
 
     # Build depth-sorted cells (painter's algorithm: smaller col + row drawn first)
     cells: list[tuple[int, int, ContributionDay]] = []
@@ -436,6 +527,7 @@ def render_city_svg(
     active_span = max(max_active_col - min_active_col, 1)
 
     buildings_svg: list[str] = []
+    trees_svg: list[str] = []
     beacon_idx = 0
     for col, row, day in cells:
         cx, cy = _iso_project(col, row, origin_x, origin_y, dx, dy)
@@ -446,6 +538,11 @@ def render_city_svg(
             beacon_idx += 1
         col_progress = (col - min_active_col) / active_span
         progress = min(1.0, max(0.0, col_progress * 0.88 + (row / 6.0) * 0.12))
+        peak_tag = (
+            f"PEAK {day.count}"
+            if stats.busiest_count > 0 and day.date == stats.busiest_date and day.count == stats.busiest_count
+            else ""
+        )
         buildings_svg.append(
             _render_building(
                 cx,
@@ -456,8 +553,48 @@ def render_city_svg(
                 tier,
                 animate,
                 progress=progress,
+                peak_label=peak_tag,
             )
         )
+        # Plant deterministic park trees on select inactive plots for urban greenery
+        if tier == 0 and (col * 7 + row) % 5 == 0 and row in (0, 2, 4, 6):
+            trees_svg.append(_render_tree(cx, cy - 2.0, scale=0.85))
+
+    # Roadside boulevard trees & streetlights along row 6.55
+    streetlights_svg: list[str] = []
+    for t_col in range(0, num_weeks, 2):
+        tx, ty = _iso_project(t_col + 0.3, 6.52, origin_x, origin_y, dx, dy)
+        if t_col % 4 == 0:
+            streetlights_svg.append(
+                f'<line x1="{tx:.1f}" y1="{ty:.1f}" x2="{tx:.1f}" y2="{ty - 6.0:.1f}" stroke="#484F58" stroke-width="0.9" />'
+                f'<circle cx="{tx:.1f}" cy="{ty - 6.5:.1f}" r="1.4" fill="#FDE68A" opacity="0.85" />'
+            )
+        else:
+            trees_svg.append(_render_tree(tx, ty, scale=0.95))
+
+    # Subtle isometric street grid lines & dynamic month labels along front-left edge
+    grid_lines_svg: list[str] = []
+    month_labels_svg: list[str] = []
+    seen_months: set[str] = set()
+    month_names = ("", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+    for col, week in enumerate(trimmed_weeks):
+        if col % 4 == 0:
+            gs = _iso_project(col - 0.5, -0.5, origin_x, origin_y, dx, dy)
+            ge = _iso_project(col - 0.5, 6.5, origin_x, origin_y, dx, dy)
+            grid_lines_svg.append(
+                f'<line x1="{gs[0]:.1f}" y1="{gs[1]:.1f}" x2="{ge[0]:.1f}" y2="{ge[1]:.1f}" stroke="#21262D" stroke-width="0.7" opacity="0.75" />'
+            )
+        if week:
+            parts_d = week[0].date.split("-")
+            if len(parts_d) >= 2 and parts_d[1].isdigit():
+                m_idx = int(parts_d[1])
+                ym_key = f"{parts_d[0]}-{parts_d[1]}"
+                if 1 <= m_idx <= 12 and ym_key not in seen_months:
+                    seen_months.add(ym_key)
+                    mx, my = _iso_project(col, 8.95, origin_x, origin_y, dx, dy)
+                    month_labels_svg.append(
+                        f'<text x="{mx:.1f}" y="{my + 10:.1f}" text-anchor="middle" font-family="\'Cascadia Code\', Consolas, monospace" font-size="9.5" font-weight="600" fill="#6E7681">{month_names[m_idx]}</text>'
+                    )
 
     # Subtle deterministic starfield in the dark sky
     stars = [
@@ -500,6 +637,15 @@ def render_city_svg(
       <stop offset="0%" stop-color="#161B22" />
       <stop offset="100%" stop-color="#0D1117" />
     </linearGradient>
+    <linearGradient id="riverGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0A2E4D" />
+      <stop offset="50%" stop-color="#0F4C81" />
+      <stop offset="100%" stop-color="#0A2E4D" />
+    </linearGradient>
+    <radialGradient id="islandShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
   </defs>
 
   <!-- Outer Card -->
@@ -524,15 +670,62 @@ def render_city_svg(
     <text x="626" y="39" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="600" fill="#E6EDF3">SYNCED {updated_label}</text>
   </g>
 
-  <!-- Isometric Baseplate -->
+  <!-- Floating Island Drop Shadow -->
+  <ellipse cx="420" cy="252" rx="340" ry="72" fill="url(#islandShadow)" />
+
+  <!-- Isometric Baseplate, Boulevard & Riverfront -->
   <g>
     <polygon points="{bp_w[0]:.1f},{bp_w[1]:.1f} {bp_s[0]:.1f},{bp_s[1]:.1f} {bp_s[0]:.1f},{bp_s[1] + base_depth:.1f} {bp_w[0]:.1f},{bp_w[1] + base_depth:.1f}" fill="#161B22" />
     <polygon points="{bp_s[0]:.1f},{bp_s[1]:.1f} {bp_e[0]:.1f},{bp_e[1]:.1f} {bp_e[0]:.1f},{bp_e[1] + base_depth:.1f} {bp_s[0]:.1f},{bp_s[1] + base_depth:.1f}" fill="#0B0F14" />
     <polygon points="{bp_n[0]:.1f},{bp_n[1]:.1f} {bp_e[0]:.1f},{bp_e[1]:.1f} {bp_s[0]:.1f},{bp_s[1]:.1f} {bp_w[0]:.1f},{bp_w[1]:.1f}" fill="url(#baseTop)" stroke="#30363D" stroke-width="1" />
+    {"".join(grid_lines_svg)}
+    <!-- Asphalt Boulevard Road -->
+    <polygon points="{rd_nw[0]:.1f},{rd_nw[1]:.1f} {rd_ne[0]:.1f},{rd_ne[1]:.1f} {rd_se[0]:.1f},{rd_se[1]:.1f} {rd_sw[0]:.1f},{rd_sw[1]:.1f}" fill="#1B222C" stroke="#30363D" stroke-width="0.6" />
+    <line x1="{rd_mid_w[0]:.1f}" y1="{rd_mid_w[1]:.1f}" x2="{rd_mid_e[0]:.1f}" y2="{rd_mid_e[1]:.1f}" stroke="#6E7681" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.7" />
+    <!-- Glowing City Canal / River + Neon Reflections + Boat -->
+    <polygon points="{rv_nw[0]:.1f},{rv_nw[1]:.1f} {rv_ne[0]:.1f},{rv_ne[1]:.1f} {rv_se[0]:.1f},{rv_se[1]:.1f} {rv_sw[0]:.1f},{rv_sw[1]:.1f}" fill="url(#riverGrad)" stroke="#1F6FEB" stroke-width="0.6" stroke-opacity="0.55" />
+    <line x1="{rv_mid_w[0]:.1f}" y1="{rv_mid_w[1]:.1f}" x2="{rv_mid_e[0]:.1f}" y2="{rv_mid_e[1]:.1f}" stroke="#79C0FF" stroke-width="0.8" stroke-dasharray="6 10" opacity="0.55">
+      <animate attributeName="stroke-dashoffset" values="0;-32" dur="3.5s" repeatCount="indefinite" />
+    </line>
+    <line x1="{rv_mid_e[0] - 110:.1f}" y1="{rv_mid_e[1] - 30:.1f}" x2="{rv_mid_e[0] - 60:.1f}" y2="{rv_mid_e[1] - 16:.1f}" stroke="#A371F7" stroke-width="1.4" opacity="0.28" />
+    <line x1="{rv_mid_e[0] - 190:.1f}" y1="{rv_mid_e[1] - 52:.1f}" x2="{rv_mid_e[0] - 140:.1f}" y2="{rv_mid_e[1] - 38:.1f}" stroke="#58A6FF" stroke-width="1.4" opacity="0.28" />
+    <circle cx="{rv_mid_w[0]:.1f}" cy="{rv_mid_w[1]:.1f}" r="2.0" fill="#79C0FF">
+      <animate attributeName="cx" values="{rv_mid_w[0]:.1f};{rv_mid_e[0]:.1f}" dur="13s" repeatCount="indefinite" />
+      <animate attributeName="cy" values="{rv_mid_w[1]:.1f};{rv_mid_e[1]:.1f}" dur="13s" repeatCount="indefinite" />
+    </circle>
+    {"".join(bridges_svg)}
+  </g>
+  <g>{"".join(month_labels_svg)}</g>
+
+  <!-- Isometric Skyline, Parks & Streetlights -->
+  <g>{"".join(buildings_svg)}</g>
+  <g>{"".join(trees_svg)}{"".join(streetlights_svg)}</g>
+
+  <!-- Moving Boulevard Traffic Lights -->
+  <g>
+    <circle cx="{rd_mid_w[0]:.1f}" cy="{rd_mid_w[1]:.1f}" r="1.6" fill="#FDE68A">
+      <animate attributeName="cx" values="{rd_mid_w[0]:.1f};{rd_mid_e[0]:.1f}" dur="6.5s" repeatCount="indefinite" />
+      <animate attributeName="cy" values="{rd_mid_w[1]:.1f};{rd_mid_e[1]:.1f}" dur="6.5s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="{rd_mid_e[0]:.1f}" cy="{rd_mid_e[1]:.1f}" r="1.5" fill="#F85149">
+      <animate attributeName="cx" values="{rd_mid_e[0]:.1f};{rd_mid_w[0]:.1f}" dur="8s" repeatCount="indefinite" />
+      <animate attributeName="cy" values="{rd_mid_e[1]:.1f};{rd_mid_w[1]:.1f}" dur="8s" repeatCount="indefinite" />
+    </circle>
   </g>
 
-  <!-- Isometric Skyline -->
-  <g>{"".join(buildings_svg)}</g>
+  <!-- Ambient Sky Data Drones -->
+  <g opacity="0.85">
+    <circle cx="180" cy="112" r="1.8" fill="#58A6FF">
+      <animate attributeName="cx" values="140;700" dur="8.5s" repeatCount="indefinite" />
+      <animate attributeName="cy" values="118;92" dur="8.5s" repeatCount="indefinite" />
+      <animate attributeName="opacity" values="0;0.9;0.9;0" keyTimes="0;0.15;0.85;1" dur="8.5s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="660" cy="136" r="1.6" fill="#A371F7">
+      <animate attributeName="cx" values="690;180" dur="11s" repeatCount="indefinite" />
+      <animate attributeName="cy" values="128;102" dur="11s" repeatCount="indefinite" />
+      <animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.15;0.85;1" dur="11s" repeatCount="indefinite" />
+    </circle>
+  </g>
 
   <!-- Legend -->
   <g font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" fill="#8B949E">
@@ -548,17 +741,20 @@ def render_city_svg(
   <!-- Footer KPI Strip -->
   <line x1="28" y1="344" x2="{width - 28}" y2="344" stroke="#21262D" stroke-width="1" />
   <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
-    <text x="28" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#8B949E" letter-spacing="0.6">CONTRIBUTIONS (1Y)</text>
-    <text x="28" y="396" font-size="24" font-weight="700" fill="#F0F6FC">{stats.total:,}</text>
+    <text x="28" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">CONTRIBUTIONS (1Y)</text>
+    <text x="28" y="396" font-size="23" font-weight="700" fill="#F0F6FC">{stats.total:,}</text>
 
-    <text x="236" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#8B949E" letter-spacing="0.6">ACTIVE DAYS</text>
-    <text x="236" y="396" font-size="24" font-weight="700" fill="#3FB950">{stats.active_days}</text>
+    <text x="198" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">ACTIVE DAYS</text>
+    <text x="198" y="396" font-size="23" font-weight="700" fill="#3FB950">{stats.active_days}</text>
 
-    <text x="414" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#8B949E" letter-spacing="0.6">LONGEST STREAK</text>
-    <text x="414" y="396" font-size="24" font-weight="700" fill="#58A6FF">{stats.longest_streak}d</text>
+    <text x="334" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">CURRENT STREAK</text>
+    <text x="334" y="396" font-size="23" font-weight="700" fill="#F78166">{stats.current_streak}d</text>
 
-    <text x="604" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#8B949E" letter-spacing="0.6">BUSIEST DAY</text>
-    <text x="604" y="396" font-size="20" font-weight="700" fill="#D2A8FF">{escape(busiest_label)}</text>
+    <text x="488" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">LONGEST STREAK</text>
+    <text x="488" y="396" font-size="23" font-weight="700" fill="#58A6FF">{stats.longest_streak}d</text>
+
+    <text x="642" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">BUSIEST DAY</text>
+    <text x="642" y="396" font-size="19" font-weight="700" fill="#D2A8FF">{escape(busiest_label)}</text>
   </g>
 </svg>
 '''
