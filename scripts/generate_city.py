@@ -334,7 +334,7 @@ def _render_building(
     full_right = f"{tx_s:.1f},{ty_s:.1f} {tx_e:.1f},{ty_e:.1f} {bx_e:.1f},{by_e:.1f} {bx_s:.1f},{by_s:.1f}"
     full_top = f"{tx_n:.1f},{ty_n:.1f} {tx_e:.1f},{ty_e:.1f} {tx_s:.1f},{ty_s:.1f} {tx_w:.1f},{ty_w:.1f}"
 
-    if tier <= 1:
+    if tier <= 2:
         return (
             f'<polygon points="{full_left}" fill="{left_color}" />'
             f'<polygon points="{full_right}" fill="{right_color}" />'

@@ -41,20 +41,7 @@
 
 <div align="center">
 
-<p>
-  <img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" />
-  <img src="https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white" alt="Dart" />
-  <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
-  <img src="https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java" />
-  <img src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Android" />
-</p>
-<p>
-  <img src="https://img.shields.io/badge/Firebase-DD2C00?style=for-the-badge&logo=firebase&logoColor=white" alt="Firebase" />
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
-  <img src="https://img.shields.io/badge/Figma-F24E1E?style=for-the-badge&logo=figma&logoColor=white" alt="Figma" />
-  <img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions" />
-</p>
+<img src="./assets/toolkit.svg" width="100%" alt="Technical Toolkit" />
 
 </div>
 
@@ -64,12 +51,12 @@
 
 <div align="center">
 
-<a href="https://shaddhow.github.io/Portfolio"><img src="https://img.shields.io/badge/Portfolio-58A6FF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Portfolio" /></a>
-<a href="mailto:mahabubshaddhow@gmail.com"><img src="https://img.shields.io/badge/Email-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email" /></a>
-<a href="https://linkedin.com/in/mahabubshaddhow"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" /></a>
-<a href="https://facebook.com/mahabubshaddhow"><img src="https://img.shields.io/badge/Facebook-1877F2?style=for-the-badge&logo=facebook&logoColor=white" alt="Facebook" /></a>
-<a href="https://dev.to/shaddhow"><img src="https://img.shields.io/badge/DEV.TO-0A0A0A?style=for-the-badge&logo=devdotto&logoColor=white" alt="DEV Community" /></a>
-<a href="https://hashnode.com/@shaddhow"><img src="https://img.shields.io/badge/Hashnode-2962FF?style=for-the-badge&logo=hashnode&logoColor=white" alt="Hashnode" /></a>
-<a href="https://www.youtube.com/channel/UC6iHeEbDApU77TkLnsmIoSQ"><img src="https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube" /></a>
+[**Portfolio**](https://shaddhow.github.io/Portfolio) &nbsp;·&nbsp;
+[**Email**](mailto:mahabubshaddhow@gmail.com) &nbsp;·&nbsp;
+[**LinkedIn**](https://linkedin.com/in/mahabubshaddhow) &nbsp;·&nbsp;
+[**Facebook**](https://facebook.com/mahabubshaddhow) &nbsp;·&nbsp;
+[**DEV Community**](https://dev.to/shaddhow) &nbsp;·&nbsp;
+[**Hashnode**](https://hashnode.com/@shaddhow) &nbsp;·&nbsp;
+[**YouTube**](https://www.youtube.com/channel/UC6iHeEbDApU77TkLnsmIoSQ)
 
 </div>
