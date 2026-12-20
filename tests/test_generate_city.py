@@ -162,6 +162,14 @@ class TestSvgRendering(unittest.TestCase):
         self.assertGreaterEqual(min(ys), 64.0)
         self.assertLessEqual(max(ys), 340.0)
 
+    def test_render_city_svg_light_theme(self):
+        weeks = [[ContributionDay("2026-01-04", 5, 0)]]
+        svg = render_city_svg("shaddhow", weeks, updated_at="2026-12-20 UTC", theme="light")
+        root = ET.fromstring(svg)
+        self.assertTrue(root.tag.endswith("svg"))
+        self.assertIn("#FFFFFF", svg)
+        self.assertIn("#1F2328", svg)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,49 @@
+<svg width="840" height="100" viewBox="0 0 840 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Technical Toolkit">
+  <rect x="1" y="1" width="838" height="98" rx="14" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5" />
+
+  <!-- Row 1: Flutter, Dart, Kotlin, Java, Android -->
+  <g font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="700">
+    <rect x="108" y="14" width="114" height="30" rx="7" fill="#F6F8FA" stroke="#02569B" stroke-width="1.2" />
+    <path d="M122 29 L128 23 L131 23 L125 29 L131 35 L128 35 Z" fill="#0969DA" />
+    <text x="172" y="33" text-anchor="middle" fill="#1F2328">FLUTTER</text>
+
+    <rect x="232" y="14" width="98" height="30" rx="7" fill="#F6F8FA" stroke="#0175C2" stroke-width="1.2" />
+    <circle cx="248" cy="29" r="4" fill="#0969DA" />
+    <text x="288" y="33" text-anchor="middle" fill="#1F2328">DART</text>
+
+    <rect x="340" y="14" width="110" height="30" rx="7" fill="#F6F8FA" stroke="#7F52FF" stroke-width="1.2" />
+    <polygon points="354,23 364,23 359,29 364,35 354,35" fill="#8250DF" />
+    <text x="403" y="33" text-anchor="middle" fill="#1F2328">KOTLIN</text>
+
+    <rect x="460" y="14" width="98" height="30" rx="7" fill="#F6F8FA" stroke="#ED8B00" stroke-width="1.2" />
+    <circle cx="476" cy="29" r="4" fill="#BC4C00" />
+    <text x="516" y="33" text-anchor="middle" fill="#1F2328">JAVA</text>
+
+    <rect x="568" y="14" width="164" height="30" rx="7" fill="#F6F8FA" stroke="#3DDC84" stroke-width="1.2" />
+    <rect x="582" y="25" width="10" height="8" rx="3" fill="#1A7F37" />
+    <text x="658" y="33" text-anchor="middle" fill="#1F2328">ANDROID SDK</text>
+  </g>
+
+  <!-- Row 2: Firebase, Python, SQLite, Figma, GitHub Actions -->
+  <g font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="700">
+    <rect x="86" y="54" width="122" height="30" rx="7" fill="#F6F8FA" stroke="#DD2C00" stroke-width="1.2" />
+    <polygon points="102,63 107,75 97,75" fill="#BC4C00" />
+    <text x="155" y="73" text-anchor="middle" fill="#1F2328">FIREBASE</text>
+
+    <rect x="218" y="54" width="112" height="30" rx="7" fill="#F6F8FA" stroke="#3776AB" stroke-width="1.2" />
+    <circle cx="234" cy="69" r="4" stroke="#0969DA" stroke-width="1.6" fill="none" />
+    <text x="282" y="73" text-anchor="middle" fill="#1F2328">PYTHON</text>
+
+    <rect x="340" y="54" width="112" height="30" rx="7" fill="#F6F8FA" stroke="#0F80CC" stroke-width="1.2" />
+    <rect x="354" y="64" width="8" height="10" rx="2" fill="#0969DA" />
+    <text x="404" y="73" text-anchor="middle" fill="#1F2328">SQLITE</text>
+
+    <rect x="462" y="54" width="106" height="30" rx="7" fill="#F6F8FA" stroke="#F24E1E" stroke-width="1.2" />
+    <circle cx="478" cy="69" r="4" fill="#BC4C00" />
+    <text x="523" y="73" text-anchor="middle" fill="#1F2328">FIGMA</text>
+
+    <rect x="578" y="54" width="176" height="30" rx="7" fill="#F6F8FA" stroke="#2088FF" stroke-width="1.2" />
+    <circle cx="594" cy="69" r="4" stroke="#0969DA" stroke-width="1.6" fill="none" />
+    <text x="674" y="73" text-anchor="middle" fill="#1F2328">GITHUB ACTIONS</text>
+  </g>
+</svg>

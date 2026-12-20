@@ -55,6 +55,47 @@ TIER_COLORS: dict[int, tuple[str, str, str]] = {
     4: ("#A371F7", "#8957E5", "#6E40C9"),
 }
 
+TIER_COLORS_LIGHT: dict[int, tuple[str, str, str]] = {
+    0: ("#EAECEF", "#D8DEE4", "#D0D7DE"),
+    1: ("#4AC26B", "#2DA44E", "#1A7F37"),
+    2: ("#2DA44E", "#1A7F37", "#116329"),
+    3: ("#218BFF", "#0969DA", "#0550AE"),
+    4: ("#A475F9", "#8250DF", "#6639BA"),
+}
+
+CITY_THEMES: dict[str, dict[str, str]] = {
+    "dark": {
+        "bg0": "#0D1117", "bg1": "#101620", "border": "#30363D",
+        "pill_bg": "#161B22", "divider": "#21262D",
+        "text_main": "#F0F6FC", "text_sub": "#9CA3AF", "text_muted": "#8B949E", "text_pill": "#E6EDF3",
+        "month_fill": "#6E7681", "base0": "#161B22", "base1": "#0D1117",
+        "base_left": "#161B22", "base_right": "#0B0F14",
+        "road": "#1B222C", "road_dash": "#6E7681",
+        "river0": "#0A2E4D", "river1": "#0F4C81", "river_stroke": "#1F6FEB", "river_shimmer": "#79C0FF",
+        "bridge": "#30363D", "bridge_stroke": "#58A6FF",
+        "shadow_op": "0.55", "star_fill": "#94A3B8", "star_mult": "1.0",
+        "lamp_pole": "#484F58", "lamp_glow": "#FDE68A",
+        "kpi_total": "#F0F6FC", "kpi_active": "#3FB950", "kpi_streak": "#F78166", "kpi_long": "#58A6FF", "kpi_busiest": "#D2A8FF",
+        "accent_blue": "#58A6FF", "accent_green": "#3FB950", "accent_purple": "#D2A8FF",
+        "legend_0": "#1C2330", "legend_1": "#26A641", "legend_2": "#39D353", "legend_3": "#58A6FF", "legend_4": "#A371F7",
+    },
+    "light": {
+        "bg0": "#FFFFFF", "bg1": "#F6F8FA", "border": "#D0D7DE",
+        "pill_bg": "#F6F8FA", "divider": "#D8DEE4",
+        "text_main": "#1F2328", "text_sub": "#57606A", "text_muted": "#6E7781", "text_pill": "#1F2328",
+        "month_fill": "#57606A", "base0": "#F6F8FA", "base1": "#EAECEF",
+        "base_left": "#D0D7DE", "base_right": "#AFB8C1",
+        "road": "#E6EBF1", "road_dash": "#8C959F",
+        "river0": "#B6E3FF", "river1": "#54AEFF", "river_stroke": "#0969DA", "river_shimmer": "#FFFFFF",
+        "bridge": "#D0D7DE", "bridge_stroke": "#0969DA",
+        "shadow_op": "0.18", "star_fill": "#8C959F", "star_mult": "0.45",
+        "lamp_pole": "#8C959F", "lamp_glow": "#BF8700",
+        "kpi_total": "#1F2328", "kpi_active": "#1A7F37", "kpi_streak": "#BC4C00", "kpi_long": "#0969DA", "kpi_busiest": "#8250DF",
+        "accent_blue": "#0969DA", "accent_green": "#1A7F37", "accent_purple": "#8250DF",
+        "legend_0": "#EAECEF", "legend_1": "#4AC26B", "legend_2": "#2DA44E", "legend_3": "#218BFF", "legend_4": "#8250DF",
+    },
+}
+
 
 @dataclass(frozen=True)
 class ContributionDay:
@@ -310,9 +351,11 @@ def _render_building(
     animate_beacon: bool,
     progress: float = 0.0,
     peak_label: str = "",
+    tier_palette: dict[int, tuple[str, str, str]] | None = None,
 ) -> str:
     """Render one isometric 3D building prism with a continuous 9s build/rebuild SMIL loop."""
-    top_color, left_color, right_color = TIER_COLORS[tier]
+    palette = tier_palette or TIER_COLORS
+    top_color, left_color, right_color = palette[tier]
     # Slightly inset footprint so streets appear cleanly between buildings
     s = 0.84
     w = dx * s
@@ -459,8 +502,11 @@ def render_city_svg(
     weeks: list[list[ContributionDay]],
     *,
     updated_at: str | None = None,
+    theme: str = "dark",
 ) -> str:
     """Render the complete isometric Contribution City SVG string."""
+    t = CITY_THEMES.get(theme, CITY_THEMES["dark"])
+    tier_palette = TIER_COLORS_LIGHT if theme == "light" else TIER_COLORS
     safe_user = escape(username.strip() or "developer")
     stats = compute_stats(weeks)
     all_days = [d for week in weeks for d in week]
@@ -510,7 +556,7 @@ def render_city_svg(
         be_s = _iso_project(b_col + 0.6, 8.38, origin_x, origin_y, dx, dy)
         bw_s = _iso_project(b_col - 0.6, 8.38, origin_x, origin_y, dx, dy)
         bridges_svg.append(
-            f'<polygon points="{bw_n[0]:.1f},{bw_n[1]:.1f} {be_n[0]:.1f},{be_n[1]:.1f} {be_s[0]:.1f},{be_s[1]:.1f} {bw_s[0]:.1f},{bw_s[1]:.1f}" fill="#30363D" stroke="#58A6FF" stroke-width="0.6" stroke-opacity="0.55" />'
+            f'<polygon points="{bw_n[0]:.1f},{bw_n[1]:.1f} {be_n[0]:.1f},{be_n[1]:.1f} {be_s[0]:.1f},{be_s[1]:.1f} {bw_s[0]:.1f},{bw_s[1]:.1f}" fill="{t["bridge"]}" stroke="{t["bridge_stroke"]}" stroke-width="0.6" stroke-opacity="0.55" />'
         )
 
     # Build depth-sorted cells (painter's algorithm: smaller col + row drawn first)
@@ -554,6 +600,7 @@ def render_city_svg(
                 animate,
                 progress=progress,
                 peak_label=peak_tag,
+                tier_palette=tier_palette,
             )
         )
         # Plant deterministic park trees on select inactive plots for urban greenery
@@ -566,8 +613,8 @@ def render_city_svg(
         tx, ty = _iso_project(t_col + 0.3, 6.52, origin_x, origin_y, dx, dy)
         if t_col % 4 == 0:
             streetlights_svg.append(
-                f'<line x1="{tx:.1f}" y1="{ty:.1f}" x2="{tx:.1f}" y2="{ty - 6.0:.1f}" stroke="#484F58" stroke-width="0.9" />'
-                f'<circle cx="{tx:.1f}" cy="{ty - 6.5:.1f}" r="1.4" fill="#FDE68A" opacity="0.85" />'
+                f'<line x1="{tx:.1f}" y1="{ty:.1f}" x2="{tx:.1f}" y2="{ty - 6.0:.1f}" stroke="{t["lamp_pole"]}" stroke-width="0.9" />'
+                f'<circle cx="{tx:.1f}" cy="{ty - 6.5:.1f}" r="1.4" fill="{t["lamp_glow"]}" opacity="0.85" />'
             )
         else:
             trees_svg.append(_render_tree(tx, ty, scale=0.95))
@@ -582,7 +629,7 @@ def render_city_svg(
             gs = _iso_project(col - 0.5, -0.5, origin_x, origin_y, dx, dy)
             ge = _iso_project(col - 0.5, 6.5, origin_x, origin_y, dx, dy)
             grid_lines_svg.append(
-                f'<line x1="{gs[0]:.1f}" y1="{gs[1]:.1f}" x2="{ge[0]:.1f}" y2="{ge[1]:.1f}" stroke="#21262D" stroke-width="0.7" opacity="0.75" />'
+                f'<line x1="{gs[0]:.1f}" y1="{gs[1]:.1f}" x2="{ge[0]:.1f}" y2="{ge[1]:.1f}" stroke="{t["divider"]}" stroke-width="0.7" opacity="0.75" />'
             )
         if week:
             parts_d = week[0].date.split("-")
@@ -593,7 +640,7 @@ def render_city_svg(
                     seen_months.add(ym_key)
                     mx, my = _iso_project(col, 8.95, origin_x, origin_y, dx, dy)
                     month_labels_svg.append(
-                        f'<text x="{mx:.1f}" y="{my + 10:.1f}" text-anchor="middle" font-family="\'Cascadia Code\', Consolas, monospace" font-size="9.5" font-weight="600" fill="#6E7681">{month_names[m_idx]}</text>'
+                        f'<text x="{mx:.1f}" y="{my + 10:.1f}" text-anchor="middle" font-family="\'Cascadia Code\', Consolas, monospace" font-size="9.5" font-weight="600" fill="{t["month_fill"]}">{month_names[m_idx]}</text>'
                     )
 
     # Subtle deterministic starfield in the dark sky
@@ -604,7 +651,7 @@ def render_city_svg(
         (104, 126, 1.0, 0.25), (748, 130, 1.2, 0.35), (672, 112, 1.0, 0.3),
     ]
     stars_svg = "".join(
-        f'<circle cx="{sx}" cy="{sy}" r="{sr}" fill="#94A3B8" fill-opacity="{so}" />'
+        f'<circle cx="{sx}" cy="{sy}" r="{sr}" fill="{t["star_fill"]}" fill-opacity="{so * float(t["star_mult"]):.2f}" />'
         for sx, sy, sr, so in stars
     )
 
@@ -620,36 +667,36 @@ def render_city_svg(
     return f'''<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Contribution City for @{safe_user}">
   <defs>
     <linearGradient id="cityBg" x1="0" y1="0" x2="{width}" y2="{height}" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0D1117" />
-      <stop offset="52%" stop-color="#101620" />
-      <stop offset="100%" stop-color="#0D1117" />
+      <stop offset="0%" stop-color="{t["bg0"]}" />
+      <stop offset="52%" stop-color="{t["bg1"]}" />
+      <stop offset="100%" stop-color="{t["bg0"]}" />
     </linearGradient>
     <radialGradient id="cityGlow" cx="50%" cy="54%" r="44%">
-      <stop offset="0%" stop-color="#58A6FF" stop-opacity="0.14">
+      <stop offset="0%" stop-color="{t["accent_blue"]}" stop-opacity="0.14">
         <animate attributeName="stop-opacity" values="0.09;0.18;0.09" dur="5.2s" repeatCount="indefinite" />
       </stop>
-      <stop offset="55%" stop-color="#3FB950" stop-opacity="0.06">
+      <stop offset="55%" stop-color="{t["accent_green"]}" stop-opacity="0.06">
         <animate attributeName="stop-opacity" values="0.03;0.09;0.03" dur="5.2s" repeatCount="indefinite" />
       </stop>
-      <stop offset="100%" stop-color="#0D1117" stop-opacity="0" />
+      <stop offset="100%" stop-color="{t["bg0"]}" stop-opacity="0" />
     </radialGradient>
     <linearGradient id="baseTop" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#161B22" />
-      <stop offset="100%" stop-color="#0D1117" />
+      <stop offset="0%" stop-color="{t["base0"]}" />
+      <stop offset="100%" stop-color="{t["base1"]}" />
     </linearGradient>
     <linearGradient id="riverGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0A2E4D" />
-      <stop offset="50%" stop-color="#0F4C81" />
-      <stop offset="100%" stop-color="#0A2E4D" />
+      <stop offset="0%" stop-color="{t["river0"]}" />
+      <stop offset="50%" stop-color="{t["river1"]}" />
+      <stop offset="100%" stop-color="{t["river0"]}" />
     </linearGradient>
     <radialGradient id="islandShadow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#000000" stop-opacity="0.55" />
+      <stop offset="0%" stop-color="#000000" stop-opacity="{t["shadow_op"]}" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
   </defs>
 
   <!-- Outer Card -->
-  <rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="16" fill="url(#cityBg)" stroke="#30363D" stroke-width="1.5" />
+  <rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="16" fill="url(#cityBg)" stroke="{t["border"]}" stroke-width="1.5" />
   <rect x="2" y="2" width="{width - 4}" height="{height - 4}" rx="15" fill="url(#cityGlow)" />
 
   <!-- Sky Stars -->
@@ -657,17 +704,17 @@ def render_city_svg(
 
   <!-- Header -->
   <g>
-    <text x="28" y="40" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#F0F6FC" letter-spacing="0.3">CONTRIBUTION CITY</text>
-    <rect x="234" y="21" width="104" height="24" rx="6" fill="#161B22" stroke="#30363D" />
-    <text x="286" y="37" text-anchor="middle" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#58A6FF">@{safe_user}</text>
-    <text x="28" y="61" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#9CA3AF">26-week live skyline — towers rise with daily commit intensity</text>
+    <text x="28" y="40" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="{t["text_main"]}" letter-spacing="0.3">CONTRIBUTION CITY</text>
+    <rect x="234" y="21" width="104" height="24" rx="6" fill="{t["pill_bg"]}" stroke="{t["border"]}" />
+    <text x="286" y="37" text-anchor="middle" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="{t["accent_blue"]}">@{safe_user}</text>
+    <text x="28" y="61" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="{t["text_sub"]}">26-week live skyline — towers rise with daily commit intensity</text>
 
     <!-- Live Sync Pill -->
-    <rect x="598" y="21" width="214" height="28" rx="14" fill="#161B22" stroke="#30363D" />
-    <circle cx="614" cy="35" r="3.8" fill="#3FB950">
+    <rect x="598" y="21" width="214" height="28" rx="14" fill="{t["pill_bg"]}" stroke="{t["border"]}" />
+    <circle cx="614" cy="35" r="3.8" fill="{t["accent_green"]}">
       <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite" />
     </circle>
-    <text x="626" y="39" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="600" fill="#E6EDF3">SYNCED {updated_label}</text>
+    <text x="626" y="39" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11.5" font-weight="600" fill="{t["text_pill"]}">SYNCED {updated_label}</text>
   </g>
 
   <!-- Floating Island Drop Shadow -->
@@ -675,21 +722,21 @@ def render_city_svg(
 
   <!-- Isometric Baseplate, Boulevard & Riverfront -->
   <g>
-    <polygon points="{bp_w[0]:.1f},{bp_w[1]:.1f} {bp_s[0]:.1f},{bp_s[1]:.1f} {bp_s[0]:.1f},{bp_s[1] + base_depth:.1f} {bp_w[0]:.1f},{bp_w[1] + base_depth:.1f}" fill="#161B22" />
-    <polygon points="{bp_s[0]:.1f},{bp_s[1]:.1f} {bp_e[0]:.1f},{bp_e[1]:.1f} {bp_e[0]:.1f},{bp_e[1] + base_depth:.1f} {bp_s[0]:.1f},{bp_s[1] + base_depth:.1f}" fill="#0B0F14" />
-    <polygon points="{bp_n[0]:.1f},{bp_n[1]:.1f} {bp_e[0]:.1f},{bp_e[1]:.1f} {bp_s[0]:.1f},{bp_s[1]:.1f} {bp_w[0]:.1f},{bp_w[1]:.1f}" fill="url(#baseTop)" stroke="#30363D" stroke-width="1" />
+    <polygon points="{bp_w[0]:.1f},{bp_w[1]:.1f} {bp_s[0]:.1f},{bp_s[1]:.1f} {bp_s[0]:.1f},{bp_s[1] + base_depth:.1f} {bp_w[0]:.1f},{bp_w[1] + base_depth:.1f}" fill="{t["base_left"]}" />
+    <polygon points="{bp_s[0]:.1f},{bp_s[1]:.1f} {bp_e[0]:.1f},{bp_e[1]:.1f} {bp_e[0]:.1f},{bp_e[1] + base_depth:.1f} {bp_s[0]:.1f},{bp_s[1] + base_depth:.1f}" fill="{t["base_right"]}" />
+    <polygon points="{bp_n[0]:.1f},{bp_n[1]:.1f} {bp_e[0]:.1f},{bp_e[1]:.1f} {bp_s[0]:.1f},{bp_s[1]:.1f} {bp_w[0]:.1f},{bp_w[1]:.1f}" fill="url(#baseTop)" stroke="{t["border"]}" stroke-width="1" />
     {"".join(grid_lines_svg)}
     <!-- Asphalt Boulevard Road -->
-    <polygon points="{rd_nw[0]:.1f},{rd_nw[1]:.1f} {rd_ne[0]:.1f},{rd_ne[1]:.1f} {rd_se[0]:.1f},{rd_se[1]:.1f} {rd_sw[0]:.1f},{rd_sw[1]:.1f}" fill="#1B222C" stroke="#30363D" stroke-width="0.6" />
-    <line x1="{rd_mid_w[0]:.1f}" y1="{rd_mid_w[1]:.1f}" x2="{rd_mid_e[0]:.1f}" y2="{rd_mid_e[1]:.1f}" stroke="#6E7681" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.7" />
+    <polygon points="{rd_nw[0]:.1f},{rd_nw[1]:.1f} {rd_ne[0]:.1f},{rd_ne[1]:.1f} {rd_se[0]:.1f},{rd_se[1]:.1f} {rd_sw[0]:.1f},{rd_sw[1]:.1f}" fill="{t["road"]}" stroke="{t["border"]}" stroke-width="0.6" />
+    <line x1="{rd_mid_w[0]:.1f}" y1="{rd_mid_w[1]:.1f}" x2="{rd_mid_e[0]:.1f}" y2="{rd_mid_e[1]:.1f}" stroke="{t["road_dash"]}" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.7" />
     <!-- Glowing City Canal / River + Neon Reflections + Boat -->
-    <polygon points="{rv_nw[0]:.1f},{rv_nw[1]:.1f} {rv_ne[0]:.1f},{rv_ne[1]:.1f} {rv_se[0]:.1f},{rv_se[1]:.1f} {rv_sw[0]:.1f},{rv_sw[1]:.1f}" fill="url(#riverGrad)" stroke="#1F6FEB" stroke-width="0.6" stroke-opacity="0.55" />
-    <line x1="{rv_mid_w[0]:.1f}" y1="{rv_mid_w[1]:.1f}" x2="{rv_mid_e[0]:.1f}" y2="{rv_mid_e[1]:.1f}" stroke="#79C0FF" stroke-width="0.8" stroke-dasharray="6 10" opacity="0.55">
+    <polygon points="{rv_nw[0]:.1f},{rv_nw[1]:.1f} {rv_ne[0]:.1f},{rv_ne[1]:.1f} {rv_se[0]:.1f},{rv_se[1]:.1f} {rv_sw[0]:.1f},{rv_sw[1]:.1f}" fill="url(#riverGrad)" stroke="{t["river_stroke"]}" stroke-width="0.6" stroke-opacity="0.55" />
+    <line x1="{rv_mid_w[0]:.1f}" y1="{rv_mid_w[1]:.1f}" x2="{rv_mid_e[0]:.1f}" y2="{rv_mid_e[1]:.1f}" stroke="{t["river_shimmer"]}" stroke-width="0.8" stroke-dasharray="6 10" opacity="0.55">
       <animate attributeName="stroke-dashoffset" values="0;-32" dur="3.5s" repeatCount="indefinite" />
     </line>
-    <line x1="{rv_mid_e[0] - 110:.1f}" y1="{rv_mid_e[1] - 30:.1f}" x2="{rv_mid_e[0] - 60:.1f}" y2="{rv_mid_e[1] - 16:.1f}" stroke="#A371F7" stroke-width="1.4" opacity="0.28" />
-    <line x1="{rv_mid_e[0] - 190:.1f}" y1="{rv_mid_e[1] - 52:.1f}" x2="{rv_mid_e[0] - 140:.1f}" y2="{rv_mid_e[1] - 38:.1f}" stroke="#58A6FF" stroke-width="1.4" opacity="0.28" />
-    <circle cx="{rv_mid_w[0]:.1f}" cy="{rv_mid_w[1]:.1f}" r="2.0" fill="#79C0FF">
+    <line x1="{rv_mid_e[0] - 110:.1f}" y1="{rv_mid_e[1] - 30:.1f}" x2="{rv_mid_e[0] - 60:.1f}" y2="{rv_mid_e[1] - 16:.1f}" stroke="{t["accent_purple"]}" stroke-width="1.4" opacity="0.28" />
+    <line x1="{rv_mid_e[0] - 190:.1f}" y1="{rv_mid_e[1] - 52:.1f}" x2="{rv_mid_e[0] - 140:.1f}" y2="{rv_mid_e[1] - 38:.1f}" stroke="{t["accent_blue"]}" stroke-width="1.4" opacity="0.28" />
+    <circle cx="{rv_mid_w[0]:.1f}" cy="{rv_mid_w[1]:.1f}" r="2.0" fill="{t["river_shimmer"]}">
       <animate attributeName="cx" values="{rv_mid_w[0]:.1f};{rv_mid_e[0]:.1f}" dur="13s" repeatCount="indefinite" />
       <animate attributeName="cy" values="{rv_mid_w[1]:.1f};{rv_mid_e[1]:.1f}" dur="13s" repeatCount="indefinite" />
     </circle>
@@ -728,33 +775,33 @@ def render_city_svg(
   </g>
 
   <!-- Legend -->
-  <g font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" fill="#8B949E">
+  <g font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="11" fill="{t["text_muted"]}">
     <text x="604" y="328">LOW</text>
-    <rect x="634" y="319" width="13" height="11" rx="2" fill="#1C2330" stroke="#30363D" />
-    <rect x="652" y="319" width="13" height="11" rx="2" fill="#26A641" />
-    <rect x="670" y="319" width="13" height="11" rx="2" fill="#39D353" />
-    <rect x="688" y="319" width="13" height="11" rx="2" fill="#58A6FF" />
-    <rect x="706" y="319" width="13" height="11" rx="2" fill="#A371F7" />
+    <rect x="634" y="319" width="13" height="11" rx="2" fill="{t["legend_0"]}" stroke="{t["border"]}" />
+    <rect x="652" y="319" width="13" height="11" rx="2" fill="{t["legend_1"]}" />
+    <rect x="670" y="319" width="13" height="11" rx="2" fill="{t["legend_2"]}" />
+    <rect x="688" y="319" width="13" height="11" rx="2" fill="{t["legend_3"]}" />
+    <rect x="706" y="319" width="13" height="11" rx="2" fill="{t["legend_4"]}" />
     <text x="726" y="328">PEAK</text>
   </g>
 
   <!-- Footer KPI Strip -->
-  <line x1="28" y1="344" x2="{width - 28}" y2="344" stroke="#21262D" stroke-width="1" />
+  <line x1="28" y1="344" x2="{width - 28}" y2="344" stroke="{t["divider"]}" stroke-width="1" />
   <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
-    <text x="28" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">CONTRIBUTIONS (1Y)</text>
-    <text x="28" y="396" font-size="23" font-weight="700" fill="#F0F6FC">{stats.total:,}</text>
+    <text x="28" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="{t["text_muted"]}" letter-spacing="0.5">CONTRIBUTIONS (1Y)</text>
+    <text x="28" y="396" font-size="23" font-weight="700" fill="{t["kpi_total"]}">{stats.total:,}</text>
 
-    <text x="198" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">ACTIVE DAYS</text>
-    <text x="198" y="396" font-size="23" font-weight="700" fill="#3FB950">{stats.active_days}</text>
+    <text x="198" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="{t["text_muted"]}" letter-spacing="0.5">ACTIVE DAYS</text>
+    <text x="198" y="396" font-size="23" font-weight="700" fill="{t["kpi_active"]}">{stats.active_days}</text>
 
-    <text x="334" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">CURRENT STREAK</text>
-    <text x="334" y="396" font-size="23" font-weight="700" fill="#F78166">{stats.current_streak}d</text>
+    <text x="334" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="{t["text_muted"]}" letter-spacing="0.5">CURRENT STREAK</text>
+    <text x="334" y="396" font-size="23" font-weight="700" fill="{t["kpi_streak"]}">{stats.current_streak}d</text>
 
-    <text x="488" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">LONGEST STREAK</text>
-    <text x="488" y="396" font-size="23" font-weight="700" fill="#58A6FF">{stats.longest_streak}d</text>
+    <text x="488" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="{t["text_muted"]}" letter-spacing="0.5">LONGEST STREAK</text>
+    <text x="488" y="396" font-size="23" font-weight="700" fill="{t["kpi_long"]}">{stats.longest_streak}d</text>
 
-    <text x="642" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#8B949E" letter-spacing="0.5">BUSIEST DAY</text>
-    <text x="642" y="396" font-size="19" font-weight="700" fill="#D2A8FF">{escape(busiest_label)}</text>
+    <text x="642" y="368" font-family="'Cascadia Code', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="{t["text_muted"]}" letter-spacing="0.5">BUSIEST DAY</text>
+    <text x="642" y="396" font-size="19" font-weight="700" fill="{t["kpi_busiest"]}">{escape(busiest_label)}</text>
   </g>
 </svg>
 '''
@@ -764,6 +811,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate isometric Contribution City SVG.")
     parser.add_argument("--username", required=True, help="GitHub username")
     parser.add_argument("--output", default="assets/contribution-city.svg", help="Output SVG path")
+    parser.add_argument("--theme", choices=("dark", "light"), default="dark", help="Color theme")
+    parser.add_argument("--light-output", default=None, help="Optional second output path for light theme SVG")
     args = parser.parse_args(argv)
 
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
@@ -773,10 +822,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error fetching contributions for {args.username}: {exc}", file=sys.stderr)
         return 1
 
-    svg = render_city_svg(args.username, weeks)
+    svg = render_city_svg(args.username, weeks, theme=args.theme)
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(svg, encoding="utf-8")
+    if args.light_output:
+        light_path = Path(args.light_output)
+        light_path.parent.mkdir(parents=True, exist_ok=True)
+        light_path.write_text(render_city_svg(args.username, weeks, theme="light"), encoding="utf-8")
     stats = compute_stats(weeks)
     print(
         f"Generated {out_path} for @{args.username}: "
