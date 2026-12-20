@@ -157,10 +157,10 @@ class TestSvgRendering(unittest.TestCase):
         self.assertTrue(pts)
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
-        self.assertGreaterEqual(min(xs), 40.0)
-        self.assertLessEqual(max(xs), 960.0)
+        self.assertGreaterEqual(min(xs), 30.0)
+        self.assertLessEqual(max(xs), 810.0)
         self.assertGreaterEqual(min(ys), 64.0)
-        self.assertLessEqual(max(ys), 370.0)
+        self.assertLessEqual(max(ys), 340.0)
 
 
 if __name__ == "__main__":
